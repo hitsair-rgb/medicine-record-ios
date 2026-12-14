@@ -1,0 +1,954 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b6b64">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Medicine Record">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Doctor & Medicine Record</title>
+<style>
+  :root{--bg:#f3f5f7;--card:#fff;--text:#1d2530;--muted:#657181;--accent:#0f766e;--onaccent:#fff;--danger:#b91c1c;--ok:#15803d;--warn:#b45309;--line:#dbe0e6;--fs:1}
+  @media (prefers-color-scheme:dark){:root{--bg:#12161b;--card:#1b222a;--text:#eef2f6;--muted:#a3afbc;--accent:#2dd4bf;--onaccent:#04201c;--danger:#f87171;--ok:#4ade80;--warn:#fbbf24;--line:#2e3843}}
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:calc(14px*var(--fs));line-height:1.35;background:var(--bg);color:var(--text);display:flex;flex-direction:column;height:100vh;height:100dvh}
+  button{font:inherit;cursor:pointer}
+  header{flex:none;background:var(--accent);color:var(--onaccent);padding:.5em .8em;display:flex;justify-content:space-between;align-items:center;gap:.5em}
+  header h1{margin:0;font-size:1.2em}
+  .hb{display:flex;gap:.35em}
+  .hb button{background:var(--card);color:var(--accent);border:0;border-radius:.5em;padding:.3em .65em;font-weight:700}
+  main{flex:1;min-height:0;overflow:auto;padding:.7em}
+  .view{display:none;max-width:52em;margin:0 auto}
+  .view.on{display:block}
+  nav{flex:none;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+  nav button{position:relative;background:none;border:0;color:var(--muted);padding:.45em .2em .4em;display:flex;flex-direction:column;align-items:center;gap:.05em;font-size:.82em}
+  nav button .ic{font-size:1.65em;line-height:1.1}
+  nav button.on{color:var(--accent);font-weight:700;box-shadow:inset 0 3px 0 var(--accent)}
+  .badge{position:absolute;top:.15em;left:calc(50% + .6em);min-width:1.5em;height:1.5em;border-radius:99em;background:var(--danger);color:#fff;font-size:.78em;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 .35em}
+  .badge[hidden]{display:none}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:.7em;padding:.6em .75em;margin-bottom:.7em}
+  .sh{display:flex;justify-content:space-between;align-items:center;gap:.5em;margin:0 0 .35em}
+  h2{font-size:1.08em;margin:0}
+  .bar{display:flex;justify-content:space-between;align-items:center;gap:.5em;margin-bottom:.6em}
+  .bar .hint{color:var(--muted);font-size:.92em}
+  .sm{background:none;border:1px solid var(--accent);color:var(--accent);border-radius:.45em;padding:.3em .7em;white-space:nowrap}
+  .sm.primary{background:var(--accent);color:var(--onaccent)}
+  .lnk{background:none;border:0;color:var(--accent);padding:.2em .4em;white-space:nowrap}
+  .lnk.del{color:var(--danger)}
+  .muted{color:var(--muted);font-size:.92em}
+  .empty{color:var(--muted);padding:.5em 0}
+  .item{display:flex;justify-content:space-between;align-items:center;gap:.4em;padding:.4em 0;border-top:1px solid var(--line)}
+  .item:first-of-type{border-top:0}
+  .item .sub{display:block;color:var(--muted);font-size:.9em}
+  .chip{display:inline-block;border:1px solid var(--line);border-radius:99em;padding:.05em .6em;font-size:.88em;white-space:nowrap;vertical-align:baseline}
+  .chip.ok{color:var(--ok);border-color:var(--ok)}
+  .chip.bad,.chip.over{color:var(--danger);border-color:var(--danger);font-weight:700}
+  .chip.soon{color:var(--warn);border-color:var(--warn);font-weight:700}
+  .chip.grey{color:var(--muted)}
+  /* medicines by doctor */
+  .grp{background:var(--card);border:1px solid var(--line);border-radius:.7em;margin-bottom:.7em;overflow:hidden}
+  .gh{display:flex;justify-content:space-between;align-items:center;gap:.5em;padding:.5em .75em;background:var(--bg);border-bottom:1px solid var(--line)}
+  .gh b{font-size:1.1em}
+  .med{display:flex;justify-content:space-between;align-items:flex-start;gap:.5em;padding:.5em .75em;border-top:1px solid var(--line)}
+  .gh + .med{border-top:0}
+  .med .l1{font-size:1.02em}
+  .med .acts{white-space:nowrap}
+  /* follow-up and purchase cards */
+  .fu{display:flex;gap:.7em;align-items:center;padding:.55em .2em;border-top:1px solid var(--line)}
+  .fu:first-of-type{border-top:0}
+  .date{flex:none;width:3.6em;text-align:center;border:1px solid var(--line);border-radius:.55em;padding:.2em 0;background:var(--bg)}
+  .date b{display:block;font-size:1.35em;line-height:1.1}
+  .date span{font-size:.8em;color:var(--muted);text-transform:uppercase}
+  .date.over{border-color:var(--danger)}.date.over b{color:var(--danger)}
+  .date.soon{border-color:var(--warn)}.date.soon b{color:var(--warn)}
+  .fu .grow{flex:1;min-width:0}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:.4em}
+  .stat{background:var(--bg);border:1px solid var(--line);border-radius:.55em;padding:.35em .5em;text-align:center}
+  .stat b{display:block;font-size:1.3em}
+  .stat span{font-size:.82em;color:var(--muted)}
+  .row2{display:flex;justify-content:space-between;gap:.5em;align-items:baseline}
+  .stk{padding:.5em 0;border-top:1px solid var(--line)}
+  .stk:first-of-type{border-top:0}
+  .hist{display:grid;grid-template-columns:3.4em 1fr auto;gap:.1em .6em;align-items:center;padding:.45em 0;border-top:1px solid var(--line)}
+  .hist:first-of-type{border-top:0}
+  .hist .d{color:var(--muted);font-size:.9em}
+  .hist .q{font-weight:700;text-align:right}
+  select.flt{padding:.3em .4em;width:auto;max-width:55%}
+  /* dialog */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:.7em;z-index:30}
+  .modal[hidden]{display:none}
+  .mbox{background:var(--card);border-radius:.8em;padding:.9em;width:100%;max-width:31em;max-height:96vh;overflow:auto}
+  .mbox h3{margin:0 0 .2em;font-size:1.15em}
+  .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 .7em}
+  .mgrid label.full{grid-column:1/-1}
+  label{display:block;font-size:.88em;color:var(--muted);margin-top:.6em}
+  input,select{width:100%;padding:.5em;border:1px solid var(--line);border-radius:.45em;background:var(--bg);color:var(--text);font:inherit}
+  .selrow{display:flex;gap:.3em}
+  .selrow select{flex:1;min-width:0}
+  .ib{flex:none;width:2.4em;border:1px solid var(--accent);background:none;color:var(--accent);border-radius:.45em;padding:0}
+  .mbtn{display:flex;gap:.5em;align-items:center;margin-top:.9em;flex-wrap:wrap}
+  .btn{background:none;border:1px solid var(--accent);color:var(--accent);border-radius:.45em;padding:.45em .9em}
+  .btn.primary{background:var(--accent);color:var(--onaccent)}
+  #nosave{flex:none;margin:.5em .7em 0;padding:.5em .7em;border:1px solid var(--danger);border-radius:.6em;background:var(--card)}
+  details summary{cursor:pointer;color:var(--muted)}
+  @media print{header,nav,.sm,.lnk,.noprint,#modal,#nosave{display:none!important}body{display:block;height:auto;background:#fff;color:#000}main{overflow:visible}.panel,.grp{border-color:#999}}
+
+  /* ---- polish ---- */
+  :root{--bg:#eef3f3;--accent:#0b6b64;--shadow:0 1px 2px rgba(15,40,40,.06),0 4px 14px rgba(15,40,40,.06);--r:1em}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1315;--card:#182024;--accent:#2dd4bf;--shadow:0 1px 2px rgba(0,0,0,.4)}.sm.primary,.btn.primary{box-shadow:none}}
+  body{letter-spacing:.005em}
+  header{background:linear-gradient(135deg,var(--accent),#14877d);padding:.7em .9em;box-shadow:0 2px 10px rgba(0,0,0,.18);position:relative;z-index:2}
+  @media (prefers-color-scheme:dark){header{background:linear-gradient(135deg,#0f3f3b,#146a63);color:#e8fffb}.hb button{color:#0f3f3b}}
+  header h1{font-size:1.28em;font-weight:800;letter-spacing:.01em}
+  .hb button{background:rgba(255,255,255,.95);width:2.4em;height:2.4em;padding:0;border-radius:99em;display:flex;align-items:center;justify-content:center;font-size:.95em}
+  main{padding:.85em}
+  .panel,.grp{border:0;border-radius:var(--r);box-shadow:var(--shadow)}
+  .panel{padding:.75em .9em}
+  h2{font-size:1.05em;font-weight:800}
+  .sh{margin-bottom:.5em}
+  .sm{border-radius:99em;padding:.45em 1em;font-weight:700;border-width:1.5px}
+  .sm.primary{box-shadow:0 2px 6px rgba(11,107,100,.35)}
+  .lnk{border-radius:.6em;padding:.45em .7em;font-weight:600}
+  .item{padding:.65em 0;gap:.7em}
+  .item>span:first-child{flex:1;min-width:0}
+  .item .sub{margin-top:.1em}
+  .chip{border:0;padding:.18em .7em;font-weight:700;background:color-mix(in srgb,var(--muted) 14%,transparent)}
+  .chip.ok{background:color-mix(in srgb,var(--ok) 16%,transparent)}
+  .chip.bad,.chip.over{background:color-mix(in srgb,var(--danger) 15%,transparent)}
+  .chip.soon{background:color-mix(in srgb,var(--warn) 18%,transparent)}
+  .av{flex:none;width:2.6em;height:2.6em;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:1em;margin-right:.1em}
+  .row-av{display:flex;align-items:center;gap:.75em;flex:1;min-width:0}
+  .row-av>span:last-child{min-width:0}
+  .go{color:var(--muted);font-size:1.6em;line-height:1}
+  .gh{background:color-mix(in srgb,var(--accent) 9%,var(--card));border-bottom:0;padding:.7em .9em}
+  .gh b{font-size:1.12em}
+  .med{padding:.75em .9em .75em .8em;border-left:4px solid transparent}
+  .med.s-short{border-left-color:var(--danger)}.med.s-ok{border-left-color:var(--ok)}.med.s-done{border-left-color:var(--line);opacity:.75}
+  .med .l1{font-size:1.04em;margin-bottom:.15em}
+  .fu{padding:.75em .1em;gap:.85em}
+  .date{width:3.9em;border-radius:.8em;border:0;background:color-mix(in srgb,var(--accent) 10%,var(--card));padding:.35em 0}
+  .date.over{background:color-mix(in srgb,var(--danger) 14%,var(--card))}
+  .date.soon{background:color-mix(in srgb,var(--warn) 16%,var(--card))}
+  .stat{border:0;border-radius:.9em;padding:.6em .3em;box-shadow:var(--shadow);background:var(--card)}
+  .stat b{font-size:1.4em}
+  .grid3 .stat:nth-child(1) b{color:var(--danger)}.grid3 .stat:nth-child(2) b{color:var(--accent)}.grid3 .stat:nth-child(3) b{color:var(--ok)}
+  .hist{padding:.65em 0}
+  nav{border-top:0;box-shadow:0 -2px 14px rgba(0,0,0,.1);padding-top:.15em}
+  nav button{font-weight:600;padding:.3em .2em .35em}
+  nav button .ic{width:2.6em;height:1.7em;display:flex;align-items:center;justify-content:center;border-radius:99em;font-size:1.35em;transition:background .15s}
+  nav button.on{box-shadow:none}
+  nav button.on .ic{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+  .badge{top:.05em;left:calc(50% + .9em)}
+  .bar{margin-bottom:.8em}
+  .bar .hint{font-size:.95em}
+  .mbox{border-radius:1.1em;padding:1.1em}
+  input,select{border-radius:.6em;padding:.6em;border-width:1.5px;min-height:2.6em}
+  .btn{border-radius:99em;padding:.55em 1.2em;font-weight:700}
+  .btn.primary{box-shadow:0 2px 6px rgba(11,107,100,.35)}
+  .empty{text-align:center;padding:1.2em .5em;color:var(--muted)}
+  .stk{padding:.65em 0}
+  .hgrp{margin-bottom:.9em}
+  .hname{font-weight:800;color:var(--accent);padding:0 .3em .35em;font-size:1.02em}
+  .hgrp .grp{margin-bottom:0}
+  .dacc+.dacc{border-top:1px solid var(--line)}
+  .dhead{display:flex;width:100%;align-items:center;justify-content:space-between;gap:.5em;background:none;border:0;color:var(--text);text-align:left;padding:.75em .9em}
+  .dhead .sub{display:block;color:var(--muted);font-size:.9em;margin-top:.1em}
+  .chev{transition:transform .15s}.chev.open{transform:rotate(90deg);color:var(--accent)}
+  .dbody{background:color-mix(in srgb,var(--accent) 5%,var(--card));border-top:1px solid var(--line)}
+  .dbody .med:first-child{border-top:0}
+
+  .med.mb{display:block;padding:.75em .8em .8em}
+  .mtop{display:flex;align-items:center;flex-wrap:wrap;gap:.35em .5em;margin-bottom:.55em}
+  .mtop>div{flex:1;min-width:8em}
+  .mn{font-size:1.1em}.md{color:var(--muted);font-weight:600}
+  .blks{display:grid;grid-template-columns:repeat(3,1fr);gap:.4em}
+  .blk{background:var(--bg);border-radius:.6em;padding:.35em .5em;min-width:0}
+  .blk span{display:block;font-size:.72em;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .blk b{display:block;font-size:.95em;font-weight:700;overflow-wrap:anywhere}
+  .blk small{display:block;font-weight:600;font-size:.8em;color:var(--muted)}
+  .scard{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:.8em;padding:.7em .7em .75em;margin-top:.55em}
+  .scard.s-short{border-left-color:var(--danger)}.scard.s-ok{border-left-color:var(--ok)}
+  .blk.red b{color:var(--danger)}.blk.green b{color:var(--ok)}
+  .pday{margin-top:.7em}
+  .pdh{display:flex;justify-content:space-between;align-items:center;gap:.5em;background:color-mix(in srgb,var(--accent) 10%,var(--card));border-radius:.7em;padding:.5em .7em;margin-bottom:.4em}
+  .pitem{padding:.35em .2em .55em;border-bottom:1px dashed var(--line)}
+  .pitem:last-child{border-bottom:0}
+  .pi1{display:flex;justify-content:space-between;align-items:center;margin-bottom:.3em}
+  #who{flex:none;background:var(--card);padding:.5em .8em .55em;box-shadow:0 2px 8px rgba(0,0,0,.08);position:relative;z-index:1}
+  #who label{display:block;margin:0 0 .15em;font-size:.78em;text-transform:uppercase;letter-spacing:.05em}
+  .whorow{display:flex;align-items:center;gap:.45em}
+  .whorow select{flex:1;min-width:0;font-weight:800;font-size:1.05em;min-height:2.4em}
+  #whoAv .av{width:2.4em;height:2.4em;margin:0}
+  #printWho{font-weight:800;font-size:1.2em;padding:.3em .7em}
+  @media print{#printWho{display:block!important}#who{display:none!important}}
+  .fu .grow .chip{white-space:normal}
+  header{padding-top:calc(.7em + env(safe-area-inset-top));padding-left:calc(.9em + env(safe-area-inset-left));padding-right:calc(.9em + env(safe-area-inset-right))}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Hospitals &amp; doctors</h1>
+  <div class="hb"><button id="langBtn" title="Language" style="width:auto;padding:0 .8em;font-weight:800">नेपाली</button><button id="fsMinus" title="Smaller text">A−</button><button id="fsPlus" title="Bigger text">A+</button><button id="printBtn" title="Print this page">🖨</button></div>
+</header>
+<div id="who" class="noprint"><label for="memberSel">Showing records of</label>
+  <div class="whorow"><span id="whoAv"></span><select id="memberSel"></select><button class="sm" id="editMember">✎ Edit</button><button class="sm primary" id="addMember">＋ Add</button></div></div>
+<div id="printWho" hidden></div>
+<div id="nosave" hidden><b style="color:var(--danger)">This browser cannot keep your data.</b> What you add will be lost when the page closes. Open this file in Chrome instead of a file viewer, and download a backup often.</div>
+
+<main>
+  <!-- TAB 1: hospitals / clinics and doctors -->
+  <section class="view on" id="v-people">
+    <div class="panel">
+      <div class="sh"><h2>Hospitals / clinics</h2><button class="sm primary" id="addHosp">＋ Add</button></div>
+      <div id="hospList"></div>
+    </div>
+    <div class="panel">
+      <div class="sh"><h2>Doctors</h2><button class="sm primary" id="addDoc">＋ Add</button></div>
+      <div id="docList"></div>
+    </div>
+    <div class="panel noprint">
+      <details>
+        <summary><b>Backup</b></summary>
+        <p class="muted" style="margin:.4em 0">Data is saved only on this device. Download a backup now and then, and keep it safe.</p>
+        <button class="btn" id="exportBtn">Download backup</button>
+        <label>Restore from a backup file<input type="file" id="importFile" accept="application/json"></label>
+      </details>
+    </div>
+  </section>
+
+  <!-- TAB 2: medicines listed under each doctor -->
+  <section class="view" id="v-meds">
+    <div class="bar"><span class="hint">Each doctor's medicines are listed under the doctor's name.</span><button class="sm primary noprint" id="addMed">＋ Add medicine</button></div>
+    <div id="medList"></div>
+  </section>
+
+  <!-- TAB 3: follow-up record -->
+  <section class="view" id="v-follow">
+    <div class="bar"><span class="hint">Next visits and report collection dates.</span><button class="sm primary noprint" id="addFollow">＋ Add follow-up</button></div>
+    <div id="followList"></div>
+  </section>
+
+  <!-- TAB 4: medicine purchase record -->
+  <section class="view" id="v-buy">
+    <div class="bar"><span class="hint">What was bought, and what is still needed.</span><button class="sm primary noprint" id="addBuy">＋ Add purchase</button></div>
+    <div id="buyList"></div>
+  </section>
+</main>
+
+<nav id="nav">
+  <button data-tab="people" class="on"><span class="ic">🏥</span>Doctors</button>
+  <button data-tab="meds"><span class="ic">💊</span>Medicines</button>
+  <button data-tab="follow"><span class="ic">📅</span>Follow-up<span class="badge" id="bFollow" hidden></span></button>
+  <button data-tab="buy"><span class="ic">🛒</span>Purchases<span class="badge" id="bBuy" hidden></span></button>
+</nav>
+
+<div class="modal" id="modal" hidden>
+  <div class="mbox">
+    <h3 id="mTitle"></h3>
+    <div id="mFields"></div>
+    <div class="mbtn">
+      <button class="btn primary" id="mSave" style="margin:0">Save</button>
+      <button class="lnk" id="mCancel">Cancel</button>
+      <button class="lnk del" id="mDel" hidden>Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const KEY = "doctor-medicine-simple-v1";   /* same storage as the earlier page, so saved data carries over */
+const TABKEY = "doctor-medicine-tab", FSK = "doctor-medicine-fs";
+/* ============ language: English / नेपाली ============ */
+const LANGK = "doctor-medicine-lang";
+var LANG = "en"; try { if (localStorage.getItem(LANGK) === "ne") LANG = "ne"; } catch(e){}
+const LOC = () => LANG === "ne" ? "ne-NP" : undefined;
+const NE_M = ["जनवरी","फेब्रुअरी","मार्च","अप्रिल","मे","जुन","जुलाई","अगस्ट","सेप्टेम्बर","अक्टोबर","नोभेम्बर","डिसेम्बर"];
+const NE_MS = ["जन","फेब्रु","मार्च","अप्रि","मे","जुन","जुला","अग","सेप्ट","अक्टो","नोभे","डिसे"];
+const NE_W = ["आइतबार","सोमबार","मंगलबार","बुधबार","बिहीबार","शुक्रबार","शनिबार"], NE_WS = ["आइत","सोम","मंगल","बुध","बिहि","शुक्र","शनि"];
+const toNd = s => String(s).replace(/[0-9]/g, d => "०१२३४५६७८९"[d]);
+/* date text in English (phone's own format) or Nepali (our own month and day names) */
+function lcl(d, o){
+  if (LANG !== "ne") return o.hour ? d.toLocaleString(undefined, o) : d.toLocaleDateString(undefined, o);
+  const parts = [];
+  if (o.weekday) parts.push((o.weekday === "long" ? NE_W : NE_WS)[d.getDay()] + (o.day || o.month ? "," : ""));
+  if (o.day) parts.push(d.getDate());
+  if (o.month) parts.push((o.day || o.month === "long" && o.year ? NE_M : NE_MS)[d.getMonth()]);
+  if (o.year) parts.push(d.getFullYear());
+  if (o.hour){ const hr = d.getHours(), h12 = hr % 12 || 12, mm = String(d.getMinutes()).padStart(2,"0");
+    parts.push((hr < 12 ? "बिहान" : hr < 16 ? "दिउँसो" : hr < 20 ? "बेलुका" : "राति") + " " + h12 + ":" + mm); }
+  return toNd(parts.join(" "));
+}
+
+const FREQ = {
+  OD:{label:"Single / OD (once a day)", n:1},
+  BD:{label:"BD (twice a day)", n:2},
+  TDS:{label:"TDS (three times a day)", n:3},
+  QID:{label:"QID (four times a day)", n:4},
+  HS:{label:"HS (at bedtime)", n:1},
+  SOS:{label:"SOS (only when needed)", n:0}
+};
+const DAYS = [1,2,3,5,7,10,14,15,21,30,60,90];
+const PILLS = [0.5,1,1.5,2,3,4];
+const TITLES = {people:"Hospitals & doctors", meds:"Medicines by doctor", follow:"Follow-up record", buy:"Medicine purchases"};
+
+function fresh(){ return {hospitals:[], doctors:[], meds:[], buys:[], follows:[],
+  lists:{names:[], doses:["2.5 mg","5 mg","10 mg","20 mg","25 mg","40 mg","50 mg","100 mg","250 mg","500 mg","650 mg","5 ml","10 ml"],
+         notes:["After food","Before food","With food","Empty stomach","At bedtime"], shops:[]}}; }
+/* clean up one person's data (also upgrades records saved by earlier versions) */
+function normalize(x){
+  const d = fresh();
+  if (x && typeof x === "object"){
+    ["hospitals","doctors","meds","buys","follows"].forEach(k => { if (Array.isArray(x[k])) d[k] = x[k]; });
+    if (x.lists) ["names","doses","notes","shops"].forEach(k => { if (Array.isArray(x.lists[k])) d.lists[k] = x.lists[k]; });
+  }
+  /* earlier page kept one follow-up date on each doctor: turn it into a record */
+  d.doctors.forEach(doc => { if (doc.follow){ d.follows.push({id:"f"+doc.id, doctorId:doc.id, date:doc.follow, note:doc.fnote || "", done:false}); }
+    delete doc.follow; delete doc.fnote; });
+  return d;
+}
+const mkId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+/* whole file = family members + one set of records for each member */
+function toRoot(x){
+  if (x && Array.isArray(x.members) && x.members.length && x.data){
+    const r = {members:x.members.filter(m => m && m.id && m.name), current:x.current, data:{}};
+    r.members.forEach(m => r.data[m.id] = normalize(x.data[m.id]));
+    if (!r.members.length) return toRoot(null);
+    if (!r.data[r.current]) r.current = r.members[0].id;
+    return r;
+  }
+  const id = mkId();   /* records from the single-person page go to the first member */
+  return {members:[{id, name:"Mother"}], current:id, data:{[id]:normalize(x)}};
+}
+function load(){ let x = null; try { x = JSON.parse(localStorage.getItem(KEY)); } catch(e){} return toRoot(x); }
+let root = load(), db = root.data[root.current];
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(root)); } catch(e){ alert("Could not save in this browser. Please download a backup."); } }
+save();
+const member = () => root.members.find(m => m.id === root.current);
+
+const $ = id => document.getElementById(id);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const z2 = n => String(n).padStart(2,"0");
+const ymd = d => d.getFullYear()+"-"+z2(d.getMonth()+1)+"-"+z2(d.getDate());
+const today = () => ymd(new Date());
+const addDays = (s, n) => { const [y,m,d] = s.split("-").map(Number); return ymd(new Date(y, m-1, d+n)); };
+const fmtD = s => s ? lcl(new Date(s+"T00:00"), {day:"numeric",month:"short",year:"numeric"}) : "";
+const daysUntil = d => Math.round((new Date(d+"T00:00") - new Date(today()+"T00:00")) / 864e5);
+const whenText = n => n < 0 ? "overdue by " + (-n) + " day" + (n === -1 ? "" : "s") : n === 0 ? "today" : n === 1 ? "tomorrow" : "in " + n + " days";
+const fp = n => { const w = Math.floor(n); return (w ? w : "") + (n - w === 0.5 ? "½" : "") || String(n); };
+const r2 = x => Math.round(x * 100) / 100;
+const key = n => String(n).trim().toLowerCase();
+const hosp = id => db.hospitals.find(h => h.id === id);
+const doc = id => db.doctors.find(d => d.id === id);
+const has = (arr, v) => arr.some(x => x.toLowerCase() === v.toLowerCase());
+const hname = d => d && hosp(d.hospitalId) ? hosp(d.hospitalId).name : "";
+const docLabel = d => d.name + (hname(d) ? " — " + hname(d) : "");
+const byName = (a, b) => a.name.localeCompare(b.name);
+const AVC = ["#0b6b64","#7c3aed","#c2410c","#1d4ed8","#be185d","#4d7c0f","#b45309","#0e7490"];
+function av(name){ const w = String(name || "?").replace(/^(dr\.?|doctor)\s+/i,"").trim().split(/\s+/); const i = ((w[0][0] || "?") + (w[1] ? w[1][0] : "")).toUpperCase();
+  let s = 0; for (const c of String(name)) s = (s * 31 + c.charCodeAt(0)) % 8; return `<span class="av" style="background:${AVC[s]}">${esc(i)}</span>`; }
+
+/* ============ stock: needed vs bought, by medicine name ============ */
+function stockMap(){
+  const m = {};
+  const get = (name) => m[key(name)] || (m[key(name)] = {name, need:0, monthly:0, bought:0, spent:0, doctors:new Set(), meds:0});
+  db.meds.forEach(x => { const o = get(x.name), per = x.pills * (FREQ[x.freq] ? FREQ[x.freq].n : 0);
+    if (x.days > 0) o.need += per * x.days; else o.monthly += per * 30; o.doctors.add(x.doctorId); o.meds++; });
+  db.buys.forEach(b => { const o = get(b.name); o.bought += b.qty; o.spent += b.amount || 0; if (b.amount) o.pricedQty = (o.pricedQty || 0) + b.qty; });
+  Object.values(m).forEach(o => {
+    o.need = r2(o.need); o.bought = r2(o.bought); o.monthly = r2(o.monthly);
+    o.status = o.need > 0 ? (o.bought >= o.need ? "ok" : "short") : (o.monthly > 0 ? "ongoing" : "none");
+    o.short = o.status === "short" ? r2(o.need - o.bought) : 0;
+  });
+  return m;
+}
+function endOf(m){ return m.days > 0 ? addDays(m.start, m.days - 1) : ""; }
+
+/* ============ generic dialog ============ */
+let M = null;
+function optionsFor(f){
+  if (f.list){
+    const items = db.lists[f.list].slice(); if (f.value && !has(items, f.value)) items.push(f.value);
+    return items.map(x => [x, x]);
+  }
+  return f.options;
+}
+function drawModal(){
+  $("mTitle").textContent = M.title;
+  $("mFields").innerHTML = '<div class="mgrid">' + M.fields.map(f => {
+    const cls = f.half ? "" : "full";
+    if (f.type === "select"){
+      const btns = (f.list || f.add ? `<button type="button" class="ib" data-add="${f.k}" title="Add new">＋</button>` : "")
+                 + (f.list ? `<button type="button" class="ib" data-edit="${f.k}" title="Rename selected">✎</button>` : "");
+      return `<label class="${cls}">${esc(f.label)}<div class="selrow"><select data-k="${f.k}"><option value="">— select —</option>${
+        optionsFor(f).map(([v,l]) => `<option value="${esc(v)}"${String(v) === String(f.value) ? " selected" : ""}>${esc(l)}</option>`).join("")}${
+        f.other ? `<option value="__other">Other…</option>` : ""}</select>${btns}</div></label>`;
+    }
+    return `<label class="${cls}">${esc(f.label)}<input data-k="${f.k}" type="${f.type || "text"}" value="${esc(f.value || "")}" ${f.type === "number" ? 'step="any" inputmode="decimal"' : ""}></label>`;
+  }).join("") + "</div>";
+  $("mDel").hidden = !M.onDelete; $("mDel").textContent = M.delLabel || "Delete";
+}
+function readModal(){ M.fields.forEach(f => { const el = $("mFields").querySelector(`[data-k="${f.k}"]`); if (el) f.value = el.value; }); }
+function openModal(cfg){ M = cfg; drawModal(); $("modal").hidden = false; const f = $("mFields").querySelector("input,select"); if (f) f.focus(); }
+function closeModal(){ $("modal").hidden = true; M = null; }
+const field = k => M.fields.find(f => f.k === k);
+function val(){ const v = {}; M.fields.forEach(f => v[f.k] = (f.value || "").toString().trim()); return v; }
+
+$("mFields").addEventListener("change", e => {
+  const el = e.target; if (!M || el.dataset.k === undefined) return;
+  readModal(); const f = field(el.dataset.k);
+  if (f && el.value === "__other"){
+    const x = parseFloat(prompt(f.otherAsk || "Enter a number") || "");
+    f.value = x > 0 ? String(x) : "";
+    if (x > 0){ f.options = f.options.filter(o => String(o[0]) !== String(x)); f.options.push([String(x), f.otherFmt(x)]); }
+    drawModal();
+  }
+});
+$("mFields").addEventListener("click", e => {
+  const b = e.target.closest("button[data-add],button[data-edit]"); if (!b || !M) return;
+  readModal();
+  const k = b.dataset.add || b.dataset.edit, f = field(k);
+  if (b.dataset.add){
+    const nm = (prompt("New " + f.label.toLowerCase() + ":") || "").trim(); if (!nm) return;
+    if (f.list){ const ex = db.lists[f.list].find(x => x.toLowerCase() === nm.toLowerCase()); if (!ex) db.lists[f.list].push(nm); f.value = ex || nm; save(); }
+    else if (f.add === "hospital"){ const ex = db.hospitals.find(h => h.name.toLowerCase() === nm.toLowerCase()); if (ex) f.value = ex.id; else { const h = {id:uid(), name:nm}; db.hospitals.push(h); f.value = h.id; save(); render(); }
+      f.options = db.hospitals.map(h => [h.id, h.name]); }
+    else if (f.add === "doctor"){ const ex = db.doctors.find(d => d.name.toLowerCase() === nm.toLowerCase()); if (ex) f.value = ex.id; else { const d = {id:uid(), name:nm, hospitalId:""}; db.doctors.push(d); f.value = d.id; save(); render(); }
+      f.options = db.doctors.map(d => [d.id, docLabel(d)]); }
+  } else if (f.list && f.value){
+    const old = f.value, nw = (prompt("Rename:", old) || "").trim(); if (!nw || nw === old) return;
+    renameInList(f.list, old, nw); f.value = nw;
+  } else return alert("Select an item first.");
+  drawModal();
+});
+$("mSave").onclick = () => { if (!M) return; readModal(); if (M.onSave(val()) !== false) closeModal(); };
+$("mDel").onclick = () => { if (M && M.onDelete && M.onDelete() !== false) closeModal(); };
+$("mCancel").onclick = closeModal;
+document.addEventListener("keydown", e => { if (e.key === "Escape" && M) closeModal(); });
+
+function renameInList(list, old, nw){
+  const arr = db.lists[list], i = arr.indexOf(old);
+  if (i >= 0) arr[i] = nw; else if (!has(arr, nw)) arr.push(nw);
+  if (list === "names"){ db.meds.forEach(m => { if (m.name === old) m.name = nw; }); db.buys.forEach(b => { if (key(b.name) === key(old)) b.name = nw; }); }
+  if (list === "doses") db.meds.forEach(m => { if (m.dose === old) m.dose = nw; });
+  if (list === "notes") db.meds.forEach(m => { if (m.notes === old) m.notes = nw; });
+  if (list === "shops") db.buys.forEach(b => { if (b.shop === old) b.shop = nw; });
+  save(); render();
+}
+
+/* ============ TAB 1: hospitals and doctors ============ */
+function hospitalDialog(id){
+  const h = id ? hosp(id) : null;
+  openModal({title:h ? "Edit hospital / clinic" : "Add hospital / clinic",
+    fields:[{k:"name", label:"Hospital / clinic name", type:"text", value:h ? h.name : ""}],
+    onSave:v => {
+      if (!v.name){ alert("Please type the name."); return false; }
+      if (db.hospitals.some(x => x.id !== id && x.name.toLowerCase() === v.name.toLowerCase())){ alert("This hospital / clinic is already in the list."); return false; }
+      if (h) h.name = v.name; else db.hospitals.push({id:uid(), name:v.name});
+      save(); render();
+    },
+    onDelete:h ? () => {
+      if (db.doctors.some(d => d.hospitalId === h.id)){ alert("Some doctors are linked to this hospital / clinic. Change those doctors first, or just rename it."); return false; }
+      if (!confirm("Delete this hospital / clinic?")) return false;
+      db.hospitals = db.hospitals.filter(x => x.id !== h.id); save(); render();
+    } : null});
+}
+function doctorDialog(id){
+  const d = id ? doc(id) : null;
+  openModal({title:d ? "Edit doctor" : "Add doctor",
+    fields:[{k:"name", label:"Doctor name", type:"text", value:d ? d.name : ""},
+            {k:"hospitalId", label:"Hospital / clinic", type:"select", options:db.hospitals.map(h => [h.id, h.name]), add:"hospital", value:d ? d.hospitalId : (db.hospitals.length === 1 ? db.hospitals[0].id : "")}],
+    onSave:v => {
+      if (!v.name){ alert("Please type the doctor's name."); return false; }
+      if (d){ d.name = v.name; d.hospitalId = v.hospitalId; } else db.doctors.push({id:uid(), name:v.name, hospitalId:v.hospitalId});
+      save(); render();
+    },
+    onDelete:d ? () => {
+      if (db.meds.some(m => m.doctorId === d.id) || db.follows.some(f => f.doctorId === d.id)){ alert("This doctor has medicines or follow-ups recorded. Delete those first, or just rename the doctor."); return false; }
+      if (!confirm("Delete this doctor?")) return false;
+      db.doctors = db.doctors.filter(x => x.id !== d.id); save(); render();
+    } : null});
+}
+$("addHosp").onclick = () => hospitalDialog();
+$("addDoc").onclick = () => doctorDialog();
+$("hospList").addEventListener("click", e => { const b = e.target.closest("[data-id]"); if (b) hospitalDialog(b.dataset.id); });
+$("docList").addEventListener("click", e => { const b = e.target.closest("[data-id]"); if (b) doctorDialog(b.dataset.id); });
+
+function renderPeople(){
+  const cnt = (arr, f) => arr.filter(f).length;
+  $("hospList").innerHTML = db.hospitals.length ? db.hospitals.slice().sort(byName).map(h => {
+    const n = cnt(db.doctors, d => d.hospitalId === h.id);
+    return `<div class="item"><span class="row-av"><span class="av" style="background:var(--accent)">🏥</span><span>${esc(h.name)}<span class="sub">${n} doctor${n === 1 ? "" : "s"}</span></span></span><button class="lnk" data-id="${h.id}">✎ Edit</button></div>`; }).join("")
+    : `<div class="empty">🏥<br>None yet. Add the hospital or clinic first.</div>`;
+  $("docList").innerHTML = db.doctors.length ? db.doctors.slice().sort(byName).map(d => {
+    const nm = cnt(db.meds, m => m.doctorId === d.id);
+    return `<div class="item"><span class="row-av">${av(d.name)}<span>${esc(d.name)}<span class="sub">${hname(d) ? esc(hname(d)) : "no hospital / clinic selected"} · ${nm} medicine${nm === 1 ? "" : "s"}</span></span></span><button class="lnk" data-id="${d.id}">✎ Edit</button></div>`; }).join("")
+    : `<div class="empty">None yet.</div>`;
+}
+
+/* ============ TAB 2: medicines under each doctor ============ */
+function medDialog(id, presetDoctor){
+  const m = id ? db.meds.find(x => x.id === id) : null;
+  if (!m && !db.doctors.length){ alert("Please add a doctor first (Doctors tab)."); return; }
+  const cur = m ? m.days : 7;
+  const days = [["0", "Ongoing (long term)"]].concat(DAYS.map(n => [String(n), n + " day" + (n === 1 ? "" : "s")]));
+  if (!days.some(o => o[0] === String(cur))) days.push([String(cur), cur + " days"]);
+  const pl = PILLS.map(n => [String(n), fp(n) + " tablet" + (n === 1 ? "" : "s")]);
+  const curP = m ? m.pills : 1; if (!pl.some(o => o[0] === String(curP))) pl.push([String(curP), fp(curP) + " tablets"]);
+  openModal({title:m ? "Edit medicine" : "Add medicine",
+    fields:[
+      {k:"doctorId", label:"Prescribed by (doctor)", type:"select", options:db.doctors.map(d => [d.id, docLabel(d)]), add:"doctor", value:m ? m.doctorId : (presetDoctor || (db.doctors.length === 1 ? db.doctors[0].id : ""))},
+      {k:"name", label:"Medicine name", type:"select", list:"names", value:m ? m.name : ""},
+      {k:"dose", label:"Dose / strength (e.g. 500 mg)", type:"select", list:"doses", value:m ? m.dose : ""},
+      {k:"pills", half:true, label:"Tablets each time", type:"select", options:pl, other:true, otherAsk:"Tablets each time (number, e.g. 2.5)", otherFmt:x => fp(x) + " tablets", value:String(curP)},
+      {k:"freq", half:true, label:"How often", type:"select", options:Object.keys(FREQ).map(c => [c, FREQ[c].label]), value:m ? m.freq : "OD"},
+      {k:"days", half:true, label:"For how many days", type:"select", options:days, other:true, otherAsk:"Number of days", otherFmt:x => x + " days", value:String(cur)},
+      {k:"start", half:true, label:"Prescribed on", type:"date", value:m ? m.start : today()},
+      {k:"notes", label:"Instructions", type:"select", list:"notes", value:m ? m.notes : ""}
+    ],
+    onSave:v => {
+      if (!v.doctorId){ alert("Please select the doctor."); return false; }
+      if (!v.name){ alert("Please select or add the medicine name."); return false; }
+      if (!v.freq){ alert("Please select how often."); return false; }
+      const rec = {id:m ? m.id : uid(), doctorId:v.doctorId, name:v.name, dose:v.dose, pills:parseFloat(v.pills) || 1, freq:v.freq, days:parseInt(v.days) || 0, start:v.start || today(), notes:v.notes};
+      if (m) Object.assign(m, rec); else db.meds.push(rec);
+      [["names", v.name], ["doses", v.dose], ["notes", v.notes]].forEach(([l, x]) => { if (x && !has(db.lists[l], x)) db.lists[l].push(x); });
+      save(); render();
+    },
+    onDelete:m ? () => { if (!confirm("Delete this medicine?")) return false; db.meds = db.meds.filter(x => x.id !== m.id); save(); render(); } : null});
+}
+$("addMed").onclick = () => medDialog();
+
+let medDoctor = "";
+const openDocs = new Set(); try { JSON.parse(localStorage.getItem("doctor-medicine-open") || "[]").forEach(x => openDocs.add(x)); } catch(e){}
+function medRow(m, sm, t){
+  const o = sm[key(m.name)], end = endOf(m), done = end && end < t;
+  let chip = "";
+  if (done) chip = `<span class="chip grey">completed</span>`;
+  else if (o.status === "ok") chip = `<span class="chip ok">stock enough</span>`;
+  else if (o.status === "short") chip = `<span class="chip bad">buy ${o.short} more</span>`;
+  else if (o.status === "ongoing") chip = `<span class="chip">bought ${o.bought}</span>`;
+  const sc = done ? "s-done" : o.status === "short" ? "s-short" : o.status === "ok" ? "s-ok" : "";
+  const blk = (l, v, c) => `<div class="blk${c ? " " + c : ""}"><span>${l}</span><b>${v}</b></div>`;
+  const left = end && !done ? daysUntil(end) + 1 : null;
+  return `<div class="med mb ${sc}"><div class="mtop"><div><b class="mn">${esc(m.name)}</b>${m.dose ? ` <span class="md">${esc(m.dose)}</span>` : ""}</div>${chip}<button class="lnk noprint" data-act="edit" data-id="${m.id}">✎ Edit</button></div>
+    <div class="blks">${blk("Tablets", fp(m.pills) + " tab")}${blk("How often", esc(m.freq))}${blk("Duration", m.days > 0 ? m.days + " days" : "Ongoing")}${blk("Instructions", m.notes ? esc(m.notes) : "—")}${blk("Prescribed", fmtD(m.start))}${blk(end ? "Ends" : "Ends", end ? fmtD(end) + (left !== null ? `<small>${left} day${left === 1 ? "" : "s"} left</small>` : "") : "—")}</div></div>`;
+}
+function renderMeds(){
+  $("addMed").hidden = false;
+  document.querySelector("#v-meds .bar .hint").textContent = "Tap a doctor to open or close the medicines.";
+  if (!db.doctors.length){ $("medList").innerHTML = `<div class="panel empty">Add a hospital / clinic and a doctor first (Doctors tab).</div>`; return; }
+  const sm = stockMap(), t = today();
+  const groups = db.hospitals.slice().sort(byName).map(hs => ({name:hs.name, docs:db.doctors.filter(d => d.hospitalId === hs.id)}));
+  const none = db.doctors.filter(d => !hosp(d.hospitalId));
+  if (none.length) groups.push({name:"No hospital / clinic selected", docs:none});
+  $("medList").innerHTML = groups.filter(g => g.docs.length).map(g => `<div class="hgrp"><div class="hname">🏥 ${esc(g.name)}</div><div class="grp">${g.docs.sort(byName).map(d => {
+    const ms = db.meds.filter(m => m.doctorId === d.id).sort((a,b) => b.start.localeCompare(a.start) || a.name.localeCompare(b.name));
+    const active = ms.filter(m => { const e = endOf(m); return !(e && e < t); }).length;
+    const short = ms.filter(m => { const o = sm[key(m.name)], e = endOf(m); return o.status === "short" && !(e && e < t); }).length;
+    const open = openDocs.has(d.id);
+    const nf = db.follows.filter(f => f.doctorId === d.id && !f.done).sort((a,b) => a.date.localeCompare(b.date))[0];
+    return `<div class="dacc"><button class="dhead" data-act="toggle" data-id="${d.id}" aria-expanded="${open}">
+        <span class="row-av">${av(d.name)}<span><b style="font-size:1.06em">${esc(d.name)}</b>
+          <span class="sub">${ms.length} medicine${ms.length === 1 ? "" : "s"}${ms.length ? " · " + active + " active" : ""}${short ? ` · <b style="color:var(--danger)">${short} to buy</b>` : ""}</span></span></span>
+        <span class="go chev${open ? " open" : ""}">›</span></button>
+      ${open ? `<div class="dbody">${nf ? `<div class="med" style="display:block"><span class="muted">Next follow-up: </span><b>${fmtD(nf.date)}</b> <span class="chip ${daysUntil(nf.date) < 0 ? "over" : daysUntil(nf.date) <= 7 ? "soon" : ""}">${whenText(daysUntil(nf.date))}</span></div>` : ""}
+        ${ms.map(m => medRow(m, sm, t)).join("") || `<div class="empty" style="padding:.5em .9em">No medicines added for this doctor yet.</div>`}
+        <div style="padding:.5em .9em" class="noprint"><button class="sm" data-act="addfor" data-id="${d.id}">＋ Medicine for ${esc(d.name)}</button></div></div>` : ""}</div>`; }).join("")}</div></div>`).join("");
+}
+$("medList").addEventListener("click", e => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  const a = b.dataset.act;
+  if (a === "toggle"){ const id = b.dataset.id; if (openDocs.has(id)) openDocs.delete(id); else openDocs.add(id);
+    try { localStorage.setItem("doctor-medicine-open", JSON.stringify([...openDocs])); } catch(x){} renderMeds(); }
+  else if (a === "addfor") medDialog(null, b.dataset.id);
+  else if (a === "edit") medDialog(b.dataset.id);
+});
+
+/* ============ TAB 3: follow-up record ============ */
+function followDialog(id, presetDoctor){
+  const f = id ? db.follows.find(x => x.id === id) : null;
+  if (!f && !db.doctors.length){ alert("Please add a doctor first (Doctors tab)."); return; }
+  openModal({title:f ? "Edit follow-up" : "Add follow-up",
+    fields:[{k:"doctorId", label:"Doctor", type:"select", options:db.doctors.map(d => [d.id, docLabel(d)]), add:"doctor", value:f ? f.doctorId : (presetDoctor || (db.doctors.length === 1 ? db.doctors[0].id : ""))},
+            {k:"date", half:true, label:"Follow-up date", type:"date", value:f ? f.date : ""},
+            {k:"report", half:true, label:"Report collection date (optional)", type:"date", value:f ? f.report || "" : ""},
+            {k:"note", label:"Note (e.g. blood test, bring old reports)", type:"text", value:f ? f.note : ""}],
+    onSave:v => {
+      if (!v.doctorId){ alert("Please select the doctor."); return false; }
+      if (!v.date){ alert("Please choose the follow-up date."); return false; }
+      if (f){ if (f.report !== v.report) f.reportDone = false; f.doctorId = v.doctorId; f.date = v.date; f.report = v.report; f.note = v.note; } else db.follows.push({id:uid(), doctorId:v.doctorId, date:v.date, report:v.report, reportDone:false, note:v.note, done:false});
+      save(); render();
+    },
+    onDelete:f ? () => { if (!confirm("Delete this follow-up?")) return false; db.follows = db.follows.filter(x => x.id !== f.id); save(); render(); } : null});
+}
+$("addFollow").onclick = () => followDialog();
+
+function reportLine(f){
+  if (!f.report) return "";
+  if (f.reportDone) return `<div style="margin-top:.3em"><span class="chip ok">🧪 Report collected${f.reportOn ? " " + fmtD(f.reportOn) : ""}</span></div>`;
+  const n = daysUntil(f.report), cls = n < 0 ? "over" : n <= 3 ? "soon" : "";
+  return `<div style="margin-top:.3em"><span class="chip ${cls}">🧪 Report: ${fmtD(f.report)} · ${whenText(n)}</span></div>`;
+}
+function followRow(f){
+  const d = doc(f.doctorId), n = daysUntil(f.date);
+  const cls = f.done ? "" : n < 0 ? "over" : n <= 7 ? "soon" : "";
+  const dt = new Date(f.date + "T00:00");
+  return `<div class="fu"><div class="date ${cls}"><b>${dt.getDate()}</b><span>${lcl(dt, {month:"short"})} ${dt.getFullYear()}</span></div>
+    <div class="grow"><b style="font-size:1.05em">${esc(d ? d.name : "Doctor ?")}</b> <span class="muted">${d && hname(d) ? "· " + esc(hname(d)) : ""}</span>
+      <div>${f.done ? `<span class="chip ok">done${f.doneOn ? " " + fmtD(f.doneOn) : ""}</span>` : `<span class="chip ${cls}">${whenText(n)}</span>`}${f.note ? ` <span class="muted">${esc(f.note)}</span>` : ""}</div>${reportLine(f)}</div>
+    <div class="noprint" style="white-space:nowrap">${f.done ? "" : `<button class="sm" data-act="done" data-id="${f.id}">✓ Done</button>`}<button class="lnk" data-act="edit" data-id="${f.id}">✎</button></div></div>`;
+}
+function renderFollow(){
+  const open = db.follows.filter(f => !f.done).sort((a,b) => a.date.localeCompare(b.date));
+  const over = open.filter(f => daysUntil(f.date) < 0), up = open.filter(f => daysUntil(f.date) >= 0);
+  const done = db.follows.filter(f => f.done).sort((a,b) => b.date.localeCompare(a.date));
+  let h = "";
+  const reps = db.follows.filter(f => f.report && !f.reportDone).sort((a,b) => a.report.localeCompare(b.report));
+  if (reps.length) h += `<div class="panel"><div class="sh"><h2>🧪 Reports to collect (${reps.length})</h2></div>${reps.map(f => { const d = doc(f.doctorId), n = daysUntil(f.report), cls = n < 0 ? "over" : n <= 3 ? "soon" : "";
+    return `<div class="fu"><div class="date ${cls}"><b>${new Date(f.report + "T00:00").getDate()}</b><span>${lcl(new Date(f.report + "T00:00"), {month:"short"})}</span></div>
+      <div class="grow"><b>${esc(d ? d.name : "Doctor ?")}</b>${f.note ? ` <span class="muted">· ${esc(f.note)}</span>` : ""}<div><span class="chip ${cls}">${whenText(n)}</span></div></div>
+      <div class="noprint"><button class="sm" data-act="rcollect" data-id="${f.id}">✓ Collected</button></div></div>`; }).join("")}</div>`;
+  if (over.length) h += `<div class="panel" style="border-color:var(--danger)"><div class="sh"><h2 style="color:var(--danger)">Overdue (${over.length})</h2></div>${over.map(followRow).join("")}</div>`;
+  h += `<div class="panel"><div class="sh"><h2>Upcoming (${up.length})</h2></div>${up.length ? up.map(followRow).join("") : `<div class="empty">📅<br>No upcoming follow-ups.<br>Tap “＋ Add follow-up”.</div>`}</div>`;
+  if (done.length) h += `<div class="panel"><details><summary><b>Done (${done.length})</b></summary>${done.map(followRow).join("")}</details></div>`;
+  $("followList").innerHTML = h;
+}
+$("followList").addEventListener("click", e => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  const f = db.follows.find(x => x.id === b.dataset.id); if (!f) return;
+  if (b.dataset.act === "edit") followDialog(f.id);
+  else if (b.dataset.act === "rcollect"){ f.reportDone = true; f.reportOn = today(); save(); render(); }
+  else if (b.dataset.act === "done"){
+    f.done = true; f.doneOn = today(); save(); render();
+    const d = doc(f.doctorId);
+    if (confirm("Marked as done. Add the next follow-up with " + (d ? d.name : "this doctor") + "?")) followDialog(null, f.doctorId);
+  }
+});
+
+/* ============ TAB 4: purchase record ============ */
+function buyDialog(id, presetName){
+  const b = id ? db.buys.find(x => x.id === id) : null;
+  const names = [...new Set(db.meds.map(m => m.name))].sort((a,c) => a.localeCompare(c));
+  if (b && !has(names, b.name)) names.push(b.name);
+  if (!names.length){ alert("Please add a medicine first (Medicines tab)."); return; }
+  openModal({title:b ? "Edit purchase" : "Add purchase",
+    fields:[{k:"name", label:"Medicine", type:"select", options:names.map(n => [n, n]), value:b ? b.name : (presetName || (names.length === 1 ? names[0] : ""))},
+            {k:"qty", half:true, label:"Tablets bought", type:"number", value:b ? String(b.qty) : ""},
+            {k:"date", half:true, label:"Date", type:"date", value:b ? b.date : today()},
+            {k:"shop", label:"Pharmacy / shop", type:"select", list:"shops", value:b ? b.shop || "" : ""},
+            {k:"rate", half:true, label:"Rate per tablet, Rs", type:"number", value:b && b.rate ? String(b.rate) : ""},
+            {k:"amount", half:true, label:"Total paid, Rs (auto if blank)", type:"number", value:b && b.amount ? String(b.amount) : ""},
+            {k:"note", label:"Bill no. / note", type:"text", value:b ? b.note || "" : ""}],
+    onSave:v => {
+      if (!v.name){ alert("Please select the medicine."); return false; }
+      const q = parseFloat(v.qty); if (!(q > 0)){ alert("Please enter how many tablets were bought."); return false; }
+      let rate = parseFloat(v.rate) || 0, amt = parseFloat(v.amount) || 0;
+      if (rate && !amt) amt = r2(rate * q); else if (amt && !rate) rate = r2(amt / q);
+      const rec = {id:b ? b.id : uid(), name:v.name, qty:q, date:v.date || today(), shop:v.shop, note:v.note, amount:amt, rate:rate};
+      if (b) Object.assign(b, rec); else db.buys.push(rec);
+      if (v.shop && !has(db.lists.shops, v.shop)) db.lists.shops.push(v.shop);
+      save(); render();
+    },
+    onDelete:b ? () => { if (!confirm("Delete this purchase?")) return false; db.buys = db.buys.filter(x => x.id !== b.id); save(); render(); } : null});
+}
+$("addBuy").onclick = () => buyDialog();
+
+let buyFilter = "";
+const monthName = m => lcl(new Date(m + "-01T00:00"), {month:"long",year:"numeric"});
+function renderBuy(){
+  const sm = stockMap(), list = Object.values(sm).sort(byName);
+  if (!list.length && !db.buys.length){ $("buyList").innerHTML = `<div class="panel empty">Add medicines first (Medicines tab). Then record each purchase here.</div>`; return; }
+  const tabs = db.buys.reduce((s, b) => s + b.qty, 0), spent = db.buys.reduce((s, b) => s + (b.amount || 0), 0);
+  let h = `<div class="grid3" style="margin-bottom:.7em"><div class="stat"><b>${list.filter(o => o.status === "short").length}</b><span>medicines short</span></div>
+    <div class="stat"><b>${r2(tabs)}</b><span>tablets bought</span></div><div class="stat"><b>${spent ? "Rs " + r2(spent) : "—"}</b><span>total paid</span></div></div>`;
+  const sblk = (l, v, c) => `<div class="blk${c ? " " + c : ""}"><span>${l}</span><b>${v}</b></div>`;
+  h += `<div class="panel"><div class="sh"><h2>Stock by medicine</h2></div>${list.map(o => {
+    const docs = [...o.doctors].map(id => (doc(id) || {}).name).filter(Boolean).join(", ");
+    const chip = o.status === "ok" ? `<span class="chip ok">enough</span>` : o.status === "short" ? `<span class="chip bad">short ${o.short}</span>` : o.status === "ongoing" ? `<span class="chip">ongoing</span>` : `<span class="chip grey">—</span>`;
+    const left = o.status === "short" ? "-" + o.short : o.need > 0 ? "+" + r2(o.bought - o.need) : "—";
+    return `<div class="scard s-${o.status}"><div class="mtop"><div><b class="mn">${esc(o.name)}</b>${docs ? `<div class="muted">by ${esc(docs)}</div>` : ""}</div>${chip}<button class="sm noprint" data-act="buy" data-name="${esc(o.name)}">＋ Bought</button></div>
+      <div class="blks">${sblk("Needed", o.need > 0 ? o.need : o.monthly > 0 ? "≈ " + o.monthly + "<small>per month</small>" : "—")}${sblk("Bought", o.bought)}${sblk(o.status === "short" ? "Still to buy" : "Extra", o.status === "short" ? o.short : left, o.status === "short" ? "red" : o.status === "ok" ? "green" : "")}${sblk("Spent", o.spent ? "Rs " + r2(o.spent) : "—")}${sblk("Avg rate", o.spent && o.pricedQty ? "Rs " + r2(o.spent / o.pricedQty) + "<small>per tablet</small>" : "—")}${sblk("Purchases", db.buys.filter(x => key(x.name) === key(o.name)).length)}</div></div>`; }).join("") || `<div class="empty">No medicines yet.</div>`}</div>`;
+  if (spent){
+    const byDoc = {}; Object.values(sm).forEach(o => { if (!o.spent) return; const ids = [...o.doctors]; (ids.length ? ids : [""]).forEach(id => { byDoc[id] = (byDoc[id] || 0) + o.spent / (ids.length || 1); }); });
+    h += `<div class="panel"><div class="sh"><h2>Medicine cost</h2></div>${Object.entries(byDoc).sort((a,c) => c[1] - a[1]).map(([id, v]) => `<div class="row2 stk"><span>${id && doc(id) ? esc(doc(id).name) : "No doctor linked"}</span><b>Rs ${r2(v)}</b></div>`).join("")}<div class="row2 stk"><b>Total</b><b>Rs ${r2(spent)}</b></div></div>`;
+  }
+  const names = [...new Set(db.buys.map(b => b.name))].sort((a,c) => a.localeCompare(c));
+  if (buyFilter && !names.includes(buyFilter)) buyFilter = "";
+  const rows = db.buys.filter(b => !buyFilter || b.name === buyFilter);
+  const fspent = rows.reduce((s, b) => s + (b.amount || 0), 0);
+  const days = {}; rows.forEach(b => (days[b.date] || (days[b.date] = [])).push(b));
+  h += `<div class="panel"><div class="sh"><h2>Purchase history</h2><select class="flt noprint" id="buyFlt"><option value="">All medicines</option>${names.map(n => `<option value="${esc(n)}"${n === buyFilter ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></div>
+    ${rows.length ? Object.keys(days).sort().reverse().map(dt => { const L = days[dt], tot = L.reduce((s, b) => s + (b.amount || 0), 0), dd = new Date(dt + "T00:00");
+      return `<div class="pday"><div class="pdh"><div><b>${lcl(dd, {day:"numeric",month:"short",year:"numeric"})}</b> <span class="muted">${lcl(dd, {weekday:"long"})}</span></div><span class="chip">${L.length} medicine${L.length === 1 ? "" : "s"}${tot ? " · Rs " + r2(tot) : ""}</span></div>
+        ${L.map(b => `<div class="pitem"><div class="pi1"><b>${esc(b.name)}</b><button class="lnk noprint" data-act="editbuy" data-id="${b.id}">✎ Edit</button></div>
+          <div class="blks">${sblk("Tablets", b.qty)}${sblk("Rate", b.rate ? "Rs " + r2(b.rate) : "—")}${sblk("Amount", b.amount ? "Rs " + r2(b.amount) : "—")}</div>
+          ${b.shop || b.note ? `<div class="muted" style="margin-top:.3em">${[b.shop, b.note].filter(Boolean).map(esc).join(" · ")}</div>` : ""}</div>`).join("")}</div>`; }).join("")
+      + (fspent ? `<div class="row2 stk"><b>Total paid${buyFilter ? " for " + esc(buyFilter) : ""}</b><b>Rs ${r2(fspent)}</b></div>` : "")
+      : `<div class="empty">🛒<br>No purchases recorded yet. Tap “＋ Add purchase”.</div>`}</div>`;
+  $("buyList").innerHTML = h;
+}
+$("buyList").addEventListener("click", e => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  if (b.dataset.act === "buy") buyDialog(null, b.dataset.name); else if (b.dataset.act === "editbuy") buyDialog(b.dataset.id);
+});
+$("buyList").addEventListener("change", e => { if (e.target.id === "buyFlt"){ buyFilter = e.target.value; renderBuy(); } });
+
+/* ============ family members ============ */
+function resetView(){ buyFilter = ""; medDoctor = ""; document.querySelector("main").scrollTop = 0; }
+function renderMember(){
+  const m = member();
+  $("memberSel").innerHTML = root.members.map(x => `<option value="${esc(x.id)}"${x.id === root.current ? " selected" : ""}>${esc(x.name)}</option>`).join("");
+  $("whoAv").innerHTML = av(m.name);
+  $("printWho").textContent = "Record of: " + m.name;
+}
+function switchMember(id){
+  if (!root.data[id]) return;
+  root.current = id; db = root.data[id]; save(); resetView(); renderMember(); render();
+}
+function memberDialog(id){
+  const m = id ? root.members.find(x => x.id === id) : null;
+  openModal({title:m ? "Edit family member" : "Add family member",
+    fields:[{k:"name", label:"Name (e.g. Mother, Father)", type:"text", value:m ? m.name : ""}],
+    onSave:v => {
+      if (!v.name){ alert("Please type the name."); return false; }
+      if (root.members.some(x => x.id !== id && x.name.toLowerCase() === v.name.toLowerCase())){ alert("This name is already used."); return false; }
+      if (m){ m.name = v.name; save(); renderMember(); }
+      else { const nid = mkId(); root.members.push({id:nid, name:v.name}); root.data[nid] = fresh(); switchMember(nid); setTab("people"); }
+    },
+    onDelete:m && root.members.length > 1 ? () => {
+      const d = root.data[m.id], n = d.doctors.length + d.meds.length + d.buys.length;
+      if (!confirm("Delete " + m.name + " and ALL their records (" + d.doctors.length + " doctors, " + d.meds.length + " medicines, " + d.buys.length + " purchases)? This cannot be undone.")) return false;
+      root.members = root.members.filter(x => x.id !== m.id); delete root.data[m.id];
+      switchMember(root.members[0].id);
+    } : null, delLabel:"Delete member"});
+}
+$("memberSel").onchange = e => switchMember(e.target.value);
+$("addMember").onclick = () => memberDialog();
+$("editMember").onclick = () => memberDialog(root.current);
+
+/* ============ tabs, badges, text size, backup ============ */
+function setTab(t){
+  if (!TITLES[t]) t = "people";
+  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "v-" + t));
+  $("title").textContent = TITLES[t];
+  $("v-" + t).scrollTop = 0; document.querySelector("main").scrollTop = 0;
+  try { localStorage.setItem(TABKEY, t); } catch(e){}
+}
+$("nav").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (!b) return; if (b.dataset.tab === "meds" && medDoctor && document.querySelector("#nav .on").dataset.tab === "meds"){ showDoctor(""); return; } setTab(b.dataset.tab); });
+
+function renderBadges(){
+  const n = db.follows.filter(f => !f.done && daysUntil(f.date) <= 7).length + db.follows.filter(f => f.report && !f.reportDone && daysUntil(f.report) <= 3).length;
+  $("bFollow").hidden = !n; $("bFollow").textContent = n;
+  const s = Object.values(stockMap()).filter(o => o.status === "short").length;
+  $("bBuy").hidden = !s; $("bBuy").textContent = s;
+}
+
+const FS = [0.85, 0.95, 1, 1.15, 1.3, 1.5];
+function setFs(i){ i = Math.max(0, Math.min(FS.length - 1, i)); document.documentElement.style.setProperty("--fs", FS[i]); try { localStorage.setItem(FSK, String(i)); } catch(e){} return i; }
+let fsI = 2; try { const v = parseInt(localStorage.getItem(FSK)); if (v >= 0 && v < FS.length) fsI = v; } catch(e){}
+setFs(fsI);
+$("fsMinus").onclick = () => { fsI = setFs(fsI - 1); };
+$("fsPlus").onclick = () => { fsI = setFs(fsI + 1); };
+
+const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+if (NATIVE) $("printBtn").hidden = true;   /* printing is not available inside the Android app */
+$("printBtn").onclick = () => window.print();
+$("exportBtn").onclick = async () => {
+  if (NATIVE){   /* Android app: save the backup file and open the share sheet (Drive, WhatsApp, email...) */
+    try {
+      const name = "doctor-medicine-backup-" + today() + ".json";
+      const r = await Capacitor.Plugins.Filesystem.writeFile({path:name, data:JSON.stringify(root, null, 2), directory:"CACHE", encoding:"utf8"});
+      await Capacitor.Plugins.Share.share({title:"Doctor & Medicine backup", text:"Backup " + today(), url:r.uri, dialogTitle:"Save or send the backup"});
+    } catch(e){ if (!/cancel/i.test(String(e && e.message || e))) alert("Could not create the backup: " + (e && e.message || e)); }
+    return;
+  }
+  const blob = new Blob([JSON.stringify(root, null, 2)], {type:"application/json"});
+  try { const file = new File([blob], "doctor-medicine-backup-" + today() + ".json", {type:"application/json"});
+    if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:"Doctor & Medicine backup"}); return; } } catch(e){ if (e && e.name === "AbortError") return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = "doctor-medicine-backup-" + today() + ".json"; a.click(); URL.revokeObjectURL(a.href);
+};
+$("importFile").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const x = JSON.parse(r.result);
+      const okNew = Array.isArray(x.members) && x.data, okOld = Array.isArray(x.doctors) && Array.isArray(x.hospitals) && Array.isArray(x.meds);
+      if (!okNew && !okOld) throw 0;
+      if (!confirm("This replaces ALL current data for every family member. Continue?")) return;
+      root = toRoot(x); db = root.data[root.current]; save(); resetView(); renderMember(); render(); alert("Backup restored.");
+    } catch(_){ alert("That file is not a valid backup."); }
+  };
+  r.readAsText(f);
+};
+
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {});
+function render(){ renderPeople(); renderMeds(); renderFollow(); renderBuy(); renderBadges(); }
+(function(){ try { localStorage.setItem("_t","1"); localStorage.removeItem("_t"); } catch(e){ $("nosave").hidden = false; } })();
+renderMember();
+render();
+/* ---- Nepali text: exact phrases, then patterns for numbers and names ---- */
+const NE = {
+"Doctor & Medicine Record":"डाक्टर र औषधि अभिलेख",
+"Hospitals & doctors":"अस्पताल र डाक्टर","Medicines by doctor":"डाक्टर अनुसार औषधि","Follow-up record":"फलोअप अभिलेख","Medicine purchases":"औषधि खरिद",
+"Doctors":"डाक्टर","Medicines":"औषधि","Follow-up":"फलोअप","Purchases":"खरिद",
+"Showing records of":"यो व्यक्तिको अभिलेख",
+"Add":"थप्नुहोस्","Edit":"सम्पादन","Save":"सेभ गर्नुहोस्","Cancel":"रद्द गर्नुहोस्","Delete":"मेटाउनुहोस्","Delete member":"सदस्य मेटाउनुहोस्",
+"Hospitals / clinics":"अस्पताल / क्लिनिक","None yet. Add the hospital or clinic first.":"अहिलेसम्म केही छैन। पहिले अस्पताल वा क्लिनिक थप्नुहोस्।","None yet.":"अहिलेसम्म केही छैन।",
+"no hospital / clinic selected":"अस्पताल / क्लिनिक छानिएको छैन","No hospital / clinic selected":"अस्पताल / क्लिनिक छानिएको छैन",
+"Backup":"ब्याकअप","Data is saved only on this device. Download a backup now and then, and keep it safe.":"डाटा यही फोनमा मात्र सुरक्षित हुन्छ। बेलाबेलामा ब्याकअप डाउनलोड गरेर सुरक्षित राख्नुहोस्।",
+"Download backup":"ब्याकअप डाउनलोड","Restore from a backup file":"ब्याकअप फाइलबाट फर्काउनुहोस्",
+"Alarms":"अलार्म","Allow alarms":"अलार्म अनुमति दिनुहोस्","Test alarm":"अलार्म जाँच",
+"Phone alarms work only in the Android app, not on iPhone. On iPhone, open the Follow-up tab to see what is due; the red number on its icon shows how many need attention.":"फोन अलार्म एन्ड्रोइड एपमा मात्र चल्छ, आईफोनमा चल्दैन। आईफोनमा के बाँकी छ हेर्न फलोअप ट्याब खोल्नुहोस्; त्यसको आइकनमा रातो संख्याले ध्यान दिनुपर्ने संख्या देखाउँछ।",
+"No upcoming alarms, or notifications are not allowed yet. Tap “Allow alarms”.":"आउँदो अलार्म छैन, वा सूचनाको अनुमति दिइएको छैन। “अलार्म अनुमति दिनुहोस्” थिच्नुहोस्।",
+"Each doctor's medicines are listed under the doctor's name.":"हरेक डाक्टरले दिएका औषधि उनको नाममुनि सूचीबद्ध छन्।",
+"Tap a doctor to open or close the medicines.":"औषधि हेर्न वा लुकाउन डाक्टरको नाम थिच्नुहोस्।",
+"Add a hospital / clinic and a doctor first (Doctors tab).":"पहिले अस्पताल / क्लिनिक र डाक्टर थप्नुहोस् (डाक्टर ट्याब)।",
+"Add medicine":"औषधि थप्नुहोस्","No medicines added for this doctor yet.":"यो डाक्टरको औषधि अझै थपिएको छैन।",
+"Next follow-up:":"अर्को फलोअप:","none set":"तोकिएको छैन",
+"Tablets":"चक्की","How often":"कति पटक","Duration":"अवधि","Instructions":"निर्देशन","Prescribed":"लेखिएको मिति","Ends":"सकिने मिति","Ongoing":"निरन्तर","ongoing":"निरन्तर",
+"completed":"सकियो","stock enough":"स्टक पुग्छ","enough":"पुग्छ",
+"Next visits and report collection dates.":"अर्को भेट र रिपोर्ट लिने मितिहरू।","Add follow-up":"फलोअप थप्नुहोस्",
+"Reports to collect":"लिनुपर्ने रिपोर्ट","Overdue":"म्याद नाघेको","Upcoming":"आउँदो","Done":"सम्पन्न","Collected":"लियो",
+"No upcoming follow-ups.":"आउँदो फलोअप छैन।","Tap “＋ Add follow-up”.":"“＋ फलोअप थप्नुहोस्” थिच्नुहोस्।",
+"Report collected":"रिपोर्ट लिइयो","Alarm":"अलार्म","Alarm time passed":"अलार्मको समय बित्यो",
+"What was bought, and what is still needed.":"के किनियो, र अझै के चाहिन्छ।","Add purchase":"खरिद थप्नुहोस्",
+"medicines short":"औषधि अपुग","tablets bought":"चक्की किनियो","total paid":"जम्मा भुक्तानी",
+"Stock by medicine":"औषधि अनुसार स्टक","Medicine cost":"औषधिको खर्च","Total":"जम्मा","No doctor linked":"डाक्टर जोडिएको छैन",
+"Needed":"चाहिने","Bought":"किनेको","Still to buy":"अझै किन्नुपर्ने","Extra":"बढी","Spent":"खर्च","Avg rate":"औसत दर","per tablet":"प्रति चक्की","per month":"प्रति महिना","Rate":"दर","Amount":"रकम",
+"Purchase history":"खरिदको इतिहास","All medicines":"सबै औषधि","Total paid":"जम्मा भुक्तानी",
+"No purchases recorded yet. Tap “＋ Add purchase”.":"अहिलेसम्म खरिद दर्ता भएको छैन। “＋ खरिद थप्नुहोस्” थिच्नुहोस्।",
+"Add medicines first (Medicines tab). Then record each purchase here.":"पहिले औषधि थप्नुहोस् (औषधि ट्याब)। त्यसपछि यहाँ हरेक खरिद दर्ता गर्नुहोस्।","No medicines yet.":"अहिलेसम्म औषधि छैन।",
+"Add family member":"परिवारको सदस्य थप्नुहोस्","Edit family member":"परिवारको सदस्य सम्पादन","Name (e.g. Mother, Father)":"नाम (जस्तै: आमा, बुबा)","Mother":"आमा","Father":"बुबा",
+"Add hospital / clinic":"अस्पताल / क्लिनिक थप्नुहोस्","Edit hospital / clinic":"अस्पताल / क्लिनिक सम्पादन","Hospital / clinic name":"अस्पताल / क्लिनिकको नाम",
+"Add doctor":"डाक्टर थप्नुहोस्","Edit doctor":"डाक्टर सम्पादन","Doctor name":"डाक्टरको नाम","Hospital / clinic":"अस्पताल / क्लिनिक","Doctor":"डाक्टर",
+"Prescribed by (doctor)":"लेख्ने डाक्टर","Medicine name":"औषधिको नाम","Dose / strength (e.g. 500 mg)":"मात्रा / पावर (जस्तै ५०० mg)",
+"Tablets each time":"एक पटकमा चक्की","For how many days":"कति दिनको लागि","Prescribed on":"लेखिएको मिति",
+"Add medicine ":"औषधि थप्नुहोस्","Edit medicine":"औषधि सम्पादन",
+"Follow-up date":"फलोअप मिति","Report collection date (optional)":"रिपोर्ट लिने मिति (ऐच्छिक)","Note (e.g. blood test, bring old reports)":"टिप्पणी (जस्तै: रगत जाँच, पुराना रिपोर्ट ल्याउने)",
+"Alarm reminder":"अलार्म रिमाइन्डर","At time":"समय","Or choose exact alarm date & time (optional, replaces the two above)":"वा ठ्याक्कै अलार्मको मिति र समय छान्नुहोस् (ऐच्छिक, माथिका दुईलाई बदल्छ)",
+"1 day before":"१ दिन अगाडि","2 days before":"२ दिन अगाडि","1 week before":"१ हप्ता अगाडि","On the same day":"त्यही दिन","No reminder":"रिमाइन्डर नचाहिने",
+"Edit follow-up":"फलोअप सम्पादन","Medicine":"औषधि","Edit purchase":"खरिद सम्पादन","Tablets bought":"किनेको चक्की","Date":"मिति","Pharmacy / shop":"फार्मेसी / पसल","Rate per tablet, Rs":"प्रति चक्की दर, रु","Total paid, Rs (auto if blank)":"जम्मा भुक्तानी, रु (खाली भए आफै)","Bill no. / note":"बिल नं. / टिप्पणी",
+"— select —":"— छान्नुहोस् —","Other…":"अन्य…",
+"Single / OD (once a day)":"एक पटक / OD (दिनमा एक पटक)","BD (twice a day)":"BD (दिनमा दुई पटक)","TDS (three times a day)":"TDS (दिनमा तीन पटक)","QID (four times a day)":"QID (दिनमा चार पटक)","HS (at bedtime)":"HS (सुत्ने बेला)","SOS (only when needed)":"SOS (आवश्यक पर्दा मात्र)",
+"Ongoing (long term)":"निरन्तर (लामो समय)",
+"After food":"खाना पछि","Before food":"खाना अगाडि","With food":"खानासँगै","Empty stomach":"खाली पेटमा","At bedtime":"सुत्ने बेला",
+"New names":"","This browser cannot keep your data.":"यो ब्राउजरले तपाईंको डाटा राख्न सक्दैन।",
+"✓ Done":"✓ सम्पन्न",
+"Please type the name.":"कृपया नाम लेख्नुहोस्।","This hospital / clinic is already in the list.":"यो अस्पताल / क्लिनिक सूचीमा पहिले नै छ।","Please type the doctor's name.":"कृपया डाक्टरको नाम लेख्नुहोस्।",
+"Please select the doctor.":"कृपया डाक्टर छान्नुहोस्।","Please select or add the medicine name.":"कृपया औषधिको नाम छान्नुहोस् वा थप्नुहोस्।","Please select how often.":"कृपया कति पटक भन्ने छान्नुहोस्।",
+"Please choose the follow-up date.":"कृपया फलोअप मिति छान्नुहोस्।","Please select the medicine.":"कृपया औषधि छान्नुहोस्।","Please enter how many tablets were bought.":"कृपया कति चक्की किनियो लेख्नुहोस्।",
+"Please add a doctor first (Doctors tab).":"पहिले डाक्टर थप्नुहोस् (डाक्टर ट्याब)।","Please add a medicine first (Medicines tab).":"पहिले औषधि थप्नुहोस् (औषधि ट्याब)।",
+"Delete this hospital / clinic?":"यो अस्पताल / क्लिनिक मेटाउने?","Delete this doctor?":"यो डाक्टर मेटाउने?","Delete this medicine?":"यो औषधि मेटाउने?","Delete this purchase?":"यो खरिद मेटाउने?","Delete this follow-up?":"यो फलोअप मेटाउने?",
+"Some doctors are linked to this hospital / clinic. Change those doctors first, or just rename it.":"केही डाक्टर यो अस्पताल / क्लिनिकसँग जोडिएका छन्। पहिले ती डाक्टर बदल्नुहोस्, वा नाम मात्र फेर्नुहोस्।",
+"This doctor has medicines or follow-ups recorded. Delete those first, or just rename the doctor.":"यो डाक्टरको औषधि वा फलोअप दर्ता छ। पहिले ती मेटाउनुहोस्, वा नाम मात्र फेर्नुहोस्।",
+"This name is already used.":"यो नाम पहिले नै प्रयोग भएको छ।","Select an item first.":"पहिले कुनै एउटा छान्नुहोस्।","Backup restored.":"ब्याकअप फर्कियो।","That file is not a valid backup.":"त्यो फाइल मान्य ब्याकअप होइन।",
+"This replaces ALL current data for every family member. Continue?":"यसले सबै परिवारका सदस्यहरूको हालको डाटा बदल्छ। जारी राख्ने?",
+"Could not save in this browser. Please download a backup.":"यो ब्राउजरमा सेभ गर्न सकिएन। कृपया ब्याकअप डाउनलोड गर्नुहोस्।",
+"Alarms work in the Android app.":"अलार्म एन्ड्रोइड एपमा मात्र चल्छ।","The test alarm works in the Android app.":"जाँच अलार्म एन्ड्रोइड एपमा मात्र चल्छ।",
+"Please allow notifications for this app in the phone settings.":"कृपया फोनको सेटिङमा यो एपलाई सूचनाको अनुमति दिनुहोस्।","Test alarm set. It will ring in about 1 minute. You can close the app.":"जाँच अलार्म तोकियो। करिब १ मिनेटमा बज्नेछ। एप बन्द गर्न सक्नुहुन्छ।",
+"🔔 Test alarm":"🔔 जाँच अलार्म","Reminders are working.":"रिमाइन्डर काम गरिरहेको छ।",
+"🔔 Doctor follow-up":"🔔 डाक्टर फलोअप","🧪 Collect report":"🧪 रिपोर्ट लिनुहोस्",
+"Smaller text":"सानो अक्षर","Bigger text":"ठूलो अक्षर","Print this page":"यो पेज प्रिन्ट गर्नुहोस्","Add new":"नयाँ थप्नुहोस्","Rename selected":"छानिएकोको नाम फेर्नुहोस्",
+"New names":"","Rename:":"नाम फेर्नुहोस्:","Enter a number":"संख्या लेख्नुहोस्","Number of days":"दिनको संख्या","Tablets each time (number, e.g. 2.5)":"एक पटकमा चक्की (संख्या, जस्तै २.५)",
+"Record of:":"अभिलेख:","🧪 Reports to collect":"🧪 लिनुपर्ने रिपोर्ट","Alarm reminder ":"अलार्म रिमाइन्डर",
+"today":"आज","tomorrow":"भोलि","Doctor ?":"डाक्टर ?","bring reports":"रिपोर्ट ल्याउने","blood test":"रगत जाँच",
+};
+const ND = "०१२३४५६७८९";
+const nd = s => s.replace(/[0-9]/g, d => ND[d]);
+const plural = (n, one, many) => n;
+const PAT = [
+  [/^(\d+) doctors?$/, (m,n) => n + " डाक्टर"],
+  [/^(\d+) medicines?$/, (m,n) => n + " औषधि"],
+  [/^(\d+) active$/, (m,n) => n + " चालु"],
+  [/^(\d+) to buy$/, (m,n) => n + " किन्नुपर्ने"],
+  [/^(\d+) tabs?$/, (m,n) => n + " चक्की"],
+  [/^(½|\d+(?:\.\d+)?½?) tabs?$/, (m,n) => n + " चक्की"],
+  [/^(½|[\d.]+½?) tablets?$/, (m,n) => n + " चक्की"],
+  [/^(\d+) days?$/, (m,n) => n + " दिन"],
+  [/^(\d+) days? left$/, (m,n) => n + " दिन बाँकी"],
+  [/^in (\d+) days?$/, (m,n) => n + " दिनमा"],
+  [/^overdue by (\d+) days?$/, (m,n) => n + " दिन ढिलो"],
+  [/^buy (\S+) more$/, (m,n) => "थप " + n + " किन्नुहोस्"],
+  [/^short (\S+)$/, (m,n) => n + " कम"],
+  [/^bought (\S+)$/, (m,n) => "किनेको " + n],
+  [/^done (.+)$/, (m,n) => "सम्पन्न " + n],
+  [/^(\d+) purchases?$/, (m,n) => n + " खरिद"],
+  [/^(\d+) alarms? (?:is|are) set for upcoming follow-ups and reports\.$/, (m,n) => "आउँदो फलोअप र रिपोर्टका लागि " + n + " अलार्म तोकिएका छन्।"],
+  [/^Reports to collect \((\d+)\)$/, (m,n) => "लिनुपर्ने रिपोर्ट (" + n + ")"],
+  [/^Overdue \((\d+)\)$/, (m,n) => "म्याद नाघेको (" + n + ")"],
+  [/^Upcoming \((\d+)\)$/, (m,n) => "आउँदो (" + n + ")"],
+  [/^Done \((\d+)\)$/, (m,n) => "सम्पन्न (" + n + ")"],
+  [/^by (.+)$/, (m,n) => "डाक्टर: " + n],
+  [/^＋ Medicine for (.+)$/, (m,n) => "＋ " + n + " को औषधि"],
+  [/^Total paid for (.+)$/, (m,n) => n + " को जम्मा भुक्तानी"],
+  [/^Report: (.+?) · (.+)$/, (m,a,b) => "रिपोर्ट: " + a + " · " + trCore(b)],
+  [/^Report collected (.+)$/, (m,a) => "रिपोर्ट लिइयो " + a],
+  [/^Alarm: (.+)$/, (m,a) => "अलार्म: " + a],
+  [/^Alarm time passed: (.+)$/, (m,a) => "अलार्मको समय बित्यो: " + a],
+  [/^Total paid(.*)$/, (m,a) => "जम्मा भुक्तानी" + a],
+  [/^Marked as done\. Add the next follow-up with (.+)\?$/, (m,a) => "सम्पन्न भयो। " + a + " सँग अर्को फलोअप थप्ने?"],
+  [/^Delete (.+) and ALL their records \((\d+) doctors, (\d+) medicines, (\d+) purchases\)\? This cannot be undone\.$/, (m,a,d,x,y) => a + " र उनका सबै अभिलेख (" + d + " डाक्टर, " + x + " औषधि, " + y + " खरिद) मेटाउने? यो फर्काउन सकिँदैन।"],
+  [/^Could not create the backup: (.+)$/, (m,a) => "ब्याकअप बनाउन सकिएन: " + a],
+  [/^Could not set alarms: (.+)$/, (m,a) => "अलार्म तोक्न सकिएन: " + a],
+  [/^Could not set the test alarm: (.+)$/, (m,a) => "जाँच अलार्म तोक्न सकिएन: " + a],
+  [/^Record of: (.+)$/, (m,a) => "अभिलेख: " + a],
+  [/^Total paid in (.+)$/, (m,a) => a],
+  [/^(\d+) tablets?$/, (m,n) => n + " चक्की"],
+  [/^(\d+) medicines? · Rs (.+)$/, (m,n,r) => n + " औषधि · रु " + r],
+];
+function trCore(c){
+  if (NE[c] !== undefined && NE[c] !== "") return NE[c];
+  const pm = /^([^\p{L}\p{N}]+)([\s\S]+)$/u.exec(c);
+  if (pm && NE[pm[2]]) return pm[1] + NE[pm[2]];
+  for (const [re, f] of PAT){ const x = re.exec(c); if (x) return f(...x); }
+  if (pm){ for (const [re, f] of PAT){ const x = re.exec(pm[2]); if (x) return pm[1] + f(...x); } }
+  if (c.includes(" · ")) return c.split(" · ").map(trCore).join(" · ");
+  return c;
+}
+function trStr(s){
+  if (LANG !== "ne") return s;
+  const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s); if (!m[2]) return s;
+  return nd(m[1] + trCore(m[2]).replace(/\bRs\b ?/g, "रु ") + m[3]);
+}
+/* walk the page and swap text (and tooltips) for the chosen language; the English original is remembered */
+const orig = new WeakMap(); let applying = false;
+function applyLang(rootEl){
+  applying = true;
+  try {
+    const w = document.createTreeWalker(rootEl || document.body, NodeFilter.SHOW_TEXT, {acceptNode:n => /^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
+    const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+    nodes.forEach(n => { const o = orig.get(n), en = o && n.data === o.out ? o.en : n.data, out = trStr(en); if (out !== n.data) n.data = out; orig.set(n, {en, out}); });
+    ((rootEl && rootEl.querySelectorAll) ? rootEl : document.body).querySelectorAll("[title],[placeholder]").forEach(el => ["title","placeholder"].forEach(a => { if (!el.hasAttribute(a)) return;
+      const k = "en_" + a; if (!(k in el.dataset) || el.getAttribute(a) !== el.dataset[k + "_out"]) el.dataset[k] = el.getAttribute(a);
+      const out = trStr(el.dataset[k]); el.setAttribute(a, out); el.dataset[k + "_out"] = out; }));
+    document.title = trStr("Doctor & Medicine Record"); document.documentElement.lang = LANG === "ne" ? "ne" : "en";
+  } finally { applying = false; }
+}
+const langObs = new MutationObserver(recs => { if (applying) return; applying = true; const seen = new Set();
+  recs.forEach(r => { if (r.type === "characterData") seen.add(r.target.parentNode); else r.addedNodes.forEach(n => seen.add(n.nodeType === 1 ? n : n.parentNode)); });
+  applying = false; seen.forEach(el => { if (el && el.isConnected) applyLang(el); }); langObs.takeRecords(); });
+langObs.observe(document.body, {childList:true, subtree:true, characterData:true});
+function setLang(l){
+  LANG = l; try { localStorage.setItem(LANGK, l); } catch(e){}
+  $("langBtn").textContent = l === "ne" ? "English" : "नेपाली";
+  render(); renderMember(); if (M) drawModal(); applyLang(); langObs.takeRecords();
+}
+$("langBtn").onclick = () => setLang(LANG === "ne" ? "en" : "ne");
+/* pop-up messages */
+const _alert = window.alert.bind(window), _confirm = window.confirm.bind(window), _prompt = window.prompt.bind(window);
+window.alert = m => _alert(trStr(String(m))); window.confirm = m => _confirm(trStr(String(m))); window.prompt = (m, d) => _prompt(trStr(String(m)), d);
+
+$("langBtn").textContent = LANG === "ne" ? "English" : "नेपाली"; applyLang(); langObs.takeRecords();
+let startTab = "people"; try { startTab = localStorage.getItem(TABKEY) || "people"; } catch(e){}
+setTab(startTab);
+</script>
+</body>
+</html>
