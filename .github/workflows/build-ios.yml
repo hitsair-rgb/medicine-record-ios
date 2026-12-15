@@ -1,0 +1,33 @@
+name: Build iOS app (unsigned IPA)
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Use the iPhone version of the page (no alarms)
+        run: cp ios-www/index.html www/index.html
+      - name: Install packages and create the iOS project
+        run: |
+          npm install
+          npm install @capacitor/ios@^6.2.0
+          [ -d ios ] || npx cap add ios
+          npx cap sync ios
+      - name: Build the app without signing
+        run: |
+          cd ios/App
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath "$PWD/build/App.xcarchive" archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+          mkdir -p Payload
+          cp -R build/App.xcarchive/Products/Applications/App.app Payload/
+          zip -qr App.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: medicine-record-ios
+          path: ios/App/App.ipa
