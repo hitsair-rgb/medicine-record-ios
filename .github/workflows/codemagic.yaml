@@ -10,18 +10,26 @@ workflows:
     scripts:
       - name: Install packages and create the iOS project
         script: |
+          set -e
+          [ -f ios-www/index.html ] && cp ios-www/index.html www/index.html || true
           npm install
+          npm install @capacitor/ios@^6.2.0
           [ -d ios ] || npx cap add ios
           npx cap sync ios
+          ls ios/App
       - name: Build the app without signing
         script: |
+          set -e
           cd ios/App
           xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' \
             -archivePath "$PWD/build/App.xcarchive" archive \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" IPHONEOS_DEPLOYMENT_TARGET=15.0
+          ls build/App.xcarchive/Products/Applications
+          rm -rf Payload App.ipa
           mkdir -p Payload
           cp -R build/App.xcarchive/Products/Applications/App.app Payload/
           zip -qr App.ipa Payload
+          ls -la App.ipa
     artifacts:
       - ios/App/App.ipa
