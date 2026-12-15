@@ -1,0 +1,27 @@
+workflows:
+  ios-unsigned:
+    name: Medicine Record iPhone app (unsigned)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      node: 20
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Install packages and create the iOS project
+        script: |
+          npm install
+          [ -d ios ] || npx cap add ios
+          npx cap sync ios
+      - name: Build the app without signing
+        script: |
+          cd ios/App
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath "$PWD/build/App.xcarchive" archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+          mkdir -p Payload
+          cp -R build/App.xcarchive/Products/Applications/App.app Payload/
+          zip -qr App.ipa Payload
+    artifacts:
+      - ios/App/App.ipa
