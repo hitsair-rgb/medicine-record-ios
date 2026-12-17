@@ -2,14 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b6b64">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Medicine Record">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Doctor & Medicine Record</title>
 <style>
   :root{--bg:#f3f5f7;--card:#fff;--text:#1d2530;--muted:#657181;--accent:#0f766e;--onaccent:#fff;--danger:#b91c1c;--ok:#15803d;--warn:#b45309;--line:#dbe0e6;--fs:1}
@@ -188,15 +186,39 @@
   @media print{#printWho{display:block!important}#who{display:none!important}}
   .fu .grow .chip{white-space:normal}
   header{padding-top:calc(.7em + env(safe-area-inset-top));padding-left:calc(.9em + env(safe-area-inset-left));padding-right:calc(.9em + env(safe-area-inset-right))}
+  /* iPhone: stop the page zooming when a box is tapped (needs text of at least 16px), and keep the screen from sliding */
+  html{-webkit-text-size-adjust:100%}
+  input,select,textarea{font-size:max(16px,1em)!important}
+  button,select,input,label,summary{touch-action:manipulation}
+  @media screen{html,body{position:fixed;inset:0;width:100%;overflow:hidden;overscroll-behavior:none}}
+  @media print{html,body{position:static!important;overflow:visible!important}}
+  .modal{align-items:flex-start;padding-top:calc(.7em + env(safe-area-inset-top))}
+  .mbox{max-height:100%}
+  .phead,.srow,.pdh{display:flex;align-items:center;gap:.5em;width:100%;background:none;border:0;color:var(--text);text-align:left;padding:.15em 0;font:inherit}
+  .phead{padding:.2em 0 .35em}
+  .phead h2{flex:1}
+  .psum{color:var(--muted);font-size:.9em;white-space:nowrap}
+  .scard .srow{padding:.1em 0}
+  .scard .grow{flex:1;min-width:0}
+  .sbody{padding-top:.5em}
+  .filters{display:flex;gap:.4em;margin:.1em 0 .5em}
+  .filters .flt{flex:1;max-width:none;min-width:0}
+  .pdh{padding:.5em .7em;margin-bottom:.4em;cursor:pointer}
+  /* member selector in the top bar */
+  header h1{flex:1;min-width:0;font-size:1.08em;line-height:1.15}
+  .hb{flex:none;display:flex;align-items:center;gap:.4em}
+  #memberSel{width:auto;max-width:9.5em;min-width:0;height:2.4em;min-height:0;padding:0 .5em 0 .8em;border:0;border-radius:99em;background-color:rgba(255,255,255,.95);color:#0b4f4a;font-weight:800}
+  #langBtn{width:auto;padding:0 .8em;font-weight:800;color:#0b4f4a}
+  .setrow{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.4em .6em;padding:.5em 0;border-top:1px solid var(--line)}
+  .setrow:first-of-type{border-top:0}
+  .setbtns{display:flex;gap:.4em;flex-wrap:wrap}
 </style>
 </head>
 <body>
 <header>
   <h1 id="title">Hospitals &amp; doctors</h1>
-  <div class="hb"><button id="langBtn" title="Language" style="width:auto;padding:0 .8em;font-weight:800">नेपाली</button><button id="fsMinus" title="Smaller text">A−</button><button id="fsPlus" title="Bigger text">A+</button><button id="printBtn" title="Print this page">🖨</button></div>
+  <div class="hb"><select id="memberSel" title="Family member"></select><button id="langBtn" title="Language">नेपाली</button></div>
 </header>
-<div id="who" class="noprint"><label for="memberSel">Showing records of</label>
-  <div class="whorow"><span id="whoAv"></span><select id="memberSel"></select><button class="sm" id="editMember">✎ Edit</button><button class="sm primary" id="addMember">＋ Add</button></div></div>
 <div id="printWho" hidden></div>
 <div id="nosave" hidden><b style="color:var(--danger)">This browser cannot keep your data.</b> What you add will be lost when the page closes. Open this file in Chrome instead of a file viewer, and download a backup often.</div>
 
@@ -210,6 +232,11 @@
     <div class="panel">
       <div class="sh"><h2>Doctors</h2><button class="sm primary" id="addDoc">＋ Add</button></div>
       <div id="docList"></div>
+    </div>
+    <div class="panel noprint">
+      <div class="sh"><h2>Settings</h2></div>
+      <div class="setrow"><span>Family member</span><span class="setbtns"><button class="sm" id="editMember">✎ Edit name</button><button class="sm primary" id="addMember">＋ Add member</button></span></div>
+      <div class="setrow"><span>Text size</span><span class="setbtns"><button class="sm" id="fsMinus" title="Smaller text">A−</button><button class="sm" id="fsPlus" title="Bigger text">A+</button><button class="sm" id="printBtn" title="Print this page">🖨 Print</button></span></div>
     </div>
     <div class="panel noprint">
       <details>
@@ -592,7 +619,7 @@ function reportLine(f){
   if (!f.report) return "";
   if (f.reportDone) return `<div style="margin-top:.3em"><span class="chip ok">🧪 Report collected${f.reportOn ? " " + fmtD(f.reportOn) : ""}</span></div>`;
   const n = daysUntil(f.report), cls = n < 0 ? "over" : n <= 3 ? "soon" : "";
-  return `<div style="margin-top:.3em"><span class="chip ${cls}">🧪 Report: ${fmtD(f.report)} · ${whenText(n)}</span></div>`;
+  return `<div style="margin-top:.3em"><span class="chip ${cls}">🧪 Report pending: ${fmtD(f.report)} · ${whenText(n)}</span></div>`;
 }
 function followRow(f){
   const d = doc(f.doctorId), n = daysUntil(f.date);
@@ -611,8 +638,12 @@ function renderFollow(){
   const reps = db.follows.filter(f => f.report && !f.reportDone).sort((a,b) => a.report.localeCompare(b.report));
   if (reps.length) h += `<div class="panel"><div class="sh"><h2>🧪 Reports to collect (${reps.length})</h2></div>${reps.map(f => { const d = doc(f.doctorId), n = daysUntil(f.report), cls = n < 0 ? "over" : n <= 3 ? "soon" : "";
     return `<div class="fu"><div class="date ${cls}"><b>${new Date(f.report + "T00:00").getDate()}</b><span>${lcl(new Date(f.report + "T00:00"), {month:"short"})}</span></div>
-      <div class="grow"><b>${esc(d ? d.name : "Doctor ?")}</b>${f.note ? ` <span class="muted">· ${esc(f.note)}</span>` : ""}<div><span class="chip ${cls}">${whenText(n)}</span></div></div>
-      <div class="noprint"><button class="sm" data-act="rcollect" data-id="${f.id}">✓ Collected</button></div></div>`; }).join("")}</div>`;
+      <div class="grow"><b>${esc(d ? d.name : "Doctor ?")}</b>${f.note ? ` <span class="muted">· ${esc(f.note)}</span>` : ""}<div><span class="chip ${cls}">Not collected yet · ${whenText(n)}</span></div></div>
+      <div class="noprint"><button class="sm" data-act="rcollect" data-id="${f.id}">Mark collected</button></div></div>`; }).join("")}</div>`;
+  const repsDone = db.follows.filter(f => f.report && f.reportDone).sort((a,b) => (b.reportOn || "").localeCompare(a.reportOn || ""));
+  if (repsDone.length) h += `<div class="panel"><details><summary><b>Collected reports (${repsDone.length})</b></summary>${repsDone.map(f => { const d = doc(f.doctorId);
+    return `<div class="fu"><div class="grow"><b>${esc(d ? d.name : "Doctor ?")}</b>${f.note ? ` <span class="muted">· ${esc(f.note)}</span>` : ""}<div><span class="chip ok">Collected${f.reportOn ? " " + fmtD(f.reportOn) : ""}</span> <span class="muted">${fmtD(f.report)}</span></div></div>
+      <div class="noprint"><button class="sm" data-act="runcollect" data-id="${f.id}">Undo</button></div></div>`; }).join("")}</details></div>`;
   if (over.length) h += `<div class="panel" style="border-color:var(--danger)"><div class="sh"><h2 style="color:var(--danger)">Overdue (${over.length})</h2></div>${over.map(followRow).join("")}</div>`;
   h += `<div class="panel"><div class="sh"><h2>Upcoming (${up.length})</h2></div>${up.length ? up.map(followRow).join("") : `<div class="empty">📅<br>No upcoming follow-ups.<br>Tap “＋ Add follow-up”.</div>`}</div>`;
   if (done.length) h += `<div class="panel"><details><summary><b>Done (${done.length})</b></summary>${done.map(followRow).join("")}</details></div>`;
@@ -622,7 +653,8 @@ $("followList").addEventListener("click", e => {
   const b = e.target.closest("button[data-act]"); if (!b) return;
   const f = db.follows.find(x => x.id === b.dataset.id); if (!f) return;
   if (b.dataset.act === "edit") followDialog(f.id);
-  else if (b.dataset.act === "rcollect"){ f.reportDone = true; f.reportOn = today(); save(); render(); }
+  else if (b.dataset.act === "rcollect"){ if (!confirm("Mark this report as collected?")) return; f.reportDone = true; f.reportOn = today(); save(); render(); }
+  else if (b.dataset.act === "runcollect"){ f.reportDone = false; delete f.reportOn; save(); render(); }
   else if (b.dataset.act === "done"){
     f.done = true; f.doneOn = today(); save(); render();
     const d = doc(f.doctorId);
@@ -658,52 +690,79 @@ function buyDialog(id, presetName){
 }
 $("addBuy").onclick = () => buyDialog();
 
-let buyFilter = "";
+let buyFilter = "", buyDate = "";
 const monthName = m => lcl(new Date(m + "-01T00:00"), {month:"long",year:"numeric"});
+const OPENK = "doctor-medicine-open2";
+let openMap = {}; try { openMap = JSON.parse(localStorage.getItem(OPENK)) || {}; } catch(e){}
+const isOpen = (k, def) => k in openMap ? openMap[k] : def;
+function toggleOpen(k, def){ openMap[k] = !isOpen(k, def); try { localStorage.setItem(OPENK, JSON.stringify(openMap)); } catch(e){} }
+const monthOf = d => (d || "").slice(0, 7);
+const prevMonth = m => { const [y, mo] = m.split("-").map(Number); return ymd(new Date(y, mo - 2, 1)).slice(0, 7); };
 function renderBuy(){
   const sm = stockMap(), list = Object.values(sm).sort(byName);
   if (!list.length && !db.buys.length){ $("buyList").innerHTML = `<div class="panel empty">Add medicines first (Medicines tab). Then record each purchase here.</div>`; return; }
   const tabs = db.buys.reduce((s, b) => s + b.qty, 0), spent = db.buys.reduce((s, b) => s + (b.amount || 0), 0);
-  let h = `<div class="grid3" style="margin-bottom:.7em"><div class="stat"><b>${list.filter(o => o.status === "short").length}</b><span>medicines short</span></div>
-    <div class="stat"><b>${r2(tabs)}</b><span>tablets bought</span></div><div class="stat"><b>${spent ? "Rs " + r2(spent) : "—"}</b><span>total paid</span></div></div>`;
+  const nShort = list.filter(o => o.status === "short").length;
   const sblk = (l, v, c) => `<div class="blk${c ? " " + c : ""}"><span>${l}</span><b>${v}</b></div>`;
-  h += `<div class="panel"><div class="sh"><h2>Stock by medicine</h2></div>${list.map(o => {
+  const head = (k, def, title, sum) => `<button class="phead" data-act="tgl" data-k="${k}" data-def="${def ? 1 : 0}" aria-expanded="${isOpen(k, def)}"><h2>${title}</h2><span class="psum">${sum}</span><span class="go chev${isOpen(k, def) ? " open" : ""}">›</span></button>`;
+  let h = `<div class="grid3" style="margin-bottom:.7em"><div class="stat"><b>${nShort}</b><span>medicines short</span></div>
+    <div class="stat"><b>${r2(tabs)}</b><span>tablets bought</span></div><div class="stat"><b>${spent ? "Rs " + r2(spent) : "—"}</b><span>total paid</span></div></div>`;
+
+  /* --- stock by medicine --- */
+  const sOpen = isOpen("sec:stock", true);
+  h += `<div class="panel">${head("sec:stock", true, "Stock by medicine", nShort ? nShort + " short" : list.length + " medicines")}${sOpen ? list.map(o => {
     const docs = [...o.doctors].map(id => (doc(id) || {}).name).filter(Boolean).join(", ");
     const chip = o.status === "ok" ? `<span class="chip ok">enough</span>` : o.status === "short" ? `<span class="chip bad">short ${o.short}</span>` : o.status === "ongoing" ? `<span class="chip">ongoing</span>` : `<span class="chip grey">—</span>`;
     const left = o.status === "short" ? "-" + o.short : o.need > 0 ? "+" + r2(o.bought - o.need) : "—";
-    return `<div class="scard s-${o.status}"><div class="mtop"><div><b class="mn">${esc(o.name)}</b>${docs ? `<div class="muted">by ${esc(docs)}</div>` : ""}</div>${chip}<button class="sm noprint" data-act="buy" data-name="${esc(o.name)}">＋ Bought</button></div>
-      <div class="blks">${sblk("Needed", o.need > 0 ? o.need : o.monthly > 0 ? "≈ " + o.monthly + "<small>per month</small>" : "—")}${sblk("Bought", o.bought)}${sblk(o.status === "short" ? "Still to buy" : "Extra", o.status === "short" ? o.short : left, o.status === "short" ? "red" : o.status === "ok" ? "green" : "")}${sblk("Spent", o.spent ? "Rs " + r2(o.spent) : "—")}${sblk("Avg rate", o.spent && o.pricedQty ? "Rs " + r2(o.spent / o.pricedQty) + "<small>per tablet</small>" : "—")}${sblk("Purchases", db.buys.filter(x => key(x.name) === key(o.name)).length)}</div></div>`; }).join("") || `<div class="empty">No medicines yet.</div>`}</div>`;
+    const k = "stk:" + key(o.name), open = isOpen(k, false);
+    return `<div class="scard s-${o.status}"><button class="srow" data-act="tgl" data-k="${esc(k)}" data-def="0" aria-expanded="${open}"><span class="grow"><b class="mn">${esc(o.name)}</b> ${chip}<span class="muted" style="display:block">bought ${o.bought}${o.need > 0 ? " · needed " + o.need : ""}</span></span><span class="go chev${open ? " open" : ""}">›</span></button>
+      ${open ? `<div class="sbody">${docs ? `<div class="muted" style="margin-bottom:.4em">by ${esc(docs)}</div>` : ""}<div class="blks">${sblk("Needed", o.need > 0 ? o.need : o.monthly > 0 ? "≈ " + o.monthly + "<small>per month</small>" : "—")}${sblk("Bought", o.bought)}${sblk(o.status === "short" ? "Still to buy" : "Extra", o.status === "short" ? o.short : left, o.status === "short" ? "red" : o.status === "ok" ? "green" : "")}${sblk("Spent", o.spent ? "Rs " + r2(o.spent) : "—")}${sblk("Avg rate", o.spent && o.pricedQty ? "Rs " + r2(o.spent / o.pricedQty) + "<small>per tablet</small>" : "—")}${sblk("Purchases", db.buys.filter(x => key(x.name) === key(o.name)).length)}</div>
+        <div style="margin-top:.5em" class="noprint"><button class="sm" data-act="buy" data-name="${esc(o.name)}">＋ Bought</button></div></div>` : ""}</div>`; }).join("") || `<div class="empty">No medicines yet.</div>` : ""}</div>`;
+
+  /* --- medicine cost, by doctor --- */
   if (spent){
-    const byDoc = {}; Object.values(sm).forEach(o => { if (!o.spent) return; const ids = [...o.doctors]; (ids.length ? ids : [""]).forEach(id => { byDoc[id] = (byDoc[id] || 0) + o.spent / (ids.length || 1); }); });
-    h += `<div class="panel"><div class="sh"><h2>Medicine cost</h2></div>${Object.entries(byDoc).sort((a,c) => c[1] - a[1]).map(([id, v]) => `<div class="row2 stk"><span>${id && doc(id) ? esc(doc(id).name) : "No doctor linked"}</span><b>Rs ${r2(v)}</b></div>`).join("")}<div class="row2 stk"><b>Total</b><b>Rs ${r2(spent)}</b></div></div>`;
+    const byDoc = {}; Object.values(sm).forEach(o => { if (!o.spent) return; const ids = [...o.doctors]; const n = ids.length || 1; (ids.length ? ids : [""]).forEach(id => { const e = byDoc[id] || (byDoc[id] = {total:0, items:[]}); e.total += o.spent / n; e.items.push({name:o.name, amt:o.spent / n}); }); });
+    const cOpen = isOpen("sec:cost", true);
+    h += `<div class="panel">${head("sec:cost", true, "Medicine cost", "Rs " + r2(spent))}${cOpen ? Object.entries(byDoc).sort((a,c) => c[1].total - a[1].total).map(([id, e]) => { const k = "cost:" + id, open = isOpen(k, false);
+      return `<div class="scard"><button class="srow" data-act="tgl" data-k="${k}" data-def="0" aria-expanded="${open}"><span class="grow"><b>${id && doc(id) ? esc(doc(id).name) : "No doctor linked"}</b></span><b>Rs ${r2(e.total)}</b><span class="go chev${open ? " open" : ""}">›</span></button>
+        ${open ? `<div class="sbody">${e.items.sort((a,c) => c.amt - a.amt).map(x => `<div class="row2 stk"><span>${esc(x.name)}</span><b>Rs ${r2(x.amt)}</b></div>`).join("")}</div>` : ""}</div>`; }).join("") + `<div class="row2 stk"><b>Total</b><b>Rs ${r2(spent)}</b></div>` : ""}</div>`;
   }
+
+  /* --- purchase history, with medicine and date dropdowns, each date expandable --- */
   const names = [...new Set(db.buys.map(b => b.name))].sort((a,c) => a.localeCompare(c));
   if (buyFilter && !names.includes(buyFilter)) buyFilter = "";
-  const rows = db.buys.filter(b => !buyFilter || b.name === buyFilter);
+  const months = [...new Set(db.buys.map(b => monthOf(b.date)).filter(Boolean))].sort().reverse();
+  const thisM = monthOf(today()), lastM = prevMonth(thisM);
+  if (buyDate && buyDate !== "this" && buyDate !== "last" && !months.includes(buyDate)) buyDate = "";
+  const want = buyDate === "this" ? thisM : buyDate === "last" ? lastM : buyDate;
+  const rows = db.buys.filter(b => (!buyFilter || b.name === buyFilter) && (!want || monthOf(b.date) === want));
   const fspent = rows.reduce((s, b) => s + (b.amount || 0), 0);
   const days = {}; rows.forEach(b => (days[b.date] || (days[b.date] = [])).push(b));
-  h += `<div class="panel"><div class="sh"><h2>Purchase history</h2><select class="flt noprint" id="buyFlt"><option value="">All medicines</option>${names.map(n => `<option value="${esc(n)}"${n === buyFilter ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></div>
-    ${rows.length ? Object.keys(days).sort().reverse().map(dt => { const L = days[dt], tot = L.reduce((s, b) => s + (b.amount || 0), 0), dd = new Date(dt + "T00:00");
-      return `<div class="pday"><div class="pdh"><div><b>${lcl(dd, {day:"numeric",month:"short",year:"numeric"})}</b> <span class="muted">${lcl(dd, {weekday:"long"})}</span></div><span class="chip">${L.length} medicine${L.length === 1 ? "" : "s"}${tot ? " · Rs " + r2(tot) : ""}</span></div>
-        ${L.map(b => `<div class="pitem"><div class="pi1"><b>${esc(b.name)}</b><button class="lnk noprint" data-act="editbuy" data-id="${b.id}">✎ Edit</button></div>
+  const dkeys = Object.keys(days).sort().reverse();
+  const hOpen = isOpen("sec:hist", true);
+  h += `<div class="panel">${head("sec:hist", true, "Purchase history", db.buys.length + " purchases")}${hOpen ? `<div class="filters noprint"><select class="flt" id="buyDate"><option value="">All dates</option><option value="this"${buyDate === "this" ? " selected" : ""}>This month</option><option value="last"${buyDate === "last" ? " selected" : ""}>Last month</option>${months.map(m => `<option value="${m}"${buyDate === m ? " selected" : ""}>${monthName(m)}</option>`).join("")}</select>
+      <select class="flt" id="buyFlt"><option value="">All medicines</option>${names.map(n => `<option value="${esc(n)}"${n === buyFilter ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></div>
+    ${rows.length ? dkeys.map((dt, i) => { const L = days[dt], tot = L.reduce((s, b) => s + (b.amount || 0), 0), dd = new Date(dt + "T00:00"), k = "day:" + dt, open = isOpen(k, i === 0);
+      return `<div class="pday"><button class="pdh" data-act="tgl" data-k="${k}" data-def="${i === 0 ? 1 : 0}" aria-expanded="${open}"><span class="grow"><b>${lcl(dd, {day:"numeric",month:"short",year:"numeric"})}</b> <span class="muted">${lcl(dd, {weekday:"long"})}</span></span><span class="chip">${L.length} medicine${L.length === 1 ? "" : "s"}${tot ? " · Rs " + r2(tot) : ""}</span><span class="go chev${open ? " open" : ""}">›</span></button>
+        ${open ? L.map(b => `<div class="pitem"><div class="pi1"><b>${esc(b.name)}</b><button class="lnk noprint" data-act="editbuy" data-id="${b.id}">✎ Edit</button></div>
           <div class="blks">${sblk("Tablets", b.qty)}${sblk("Rate", b.rate ? "Rs " + r2(b.rate) : "—")}${sblk("Amount", b.amount ? "Rs " + r2(b.amount) : "—")}</div>
-          ${b.shop || b.note ? `<div class="muted" style="margin-top:.3em">${[b.shop, b.note].filter(Boolean).map(esc).join(" · ")}</div>` : ""}</div>`).join("")}</div>`; }).join("")
+          ${b.shop || b.note ? `<div class="muted" style="margin-top:.3em">${[b.shop, b.note].filter(Boolean).map(esc).join(" · ")}</div>` : ""}</div>`).join("") : ""}</div>`; }).join("")
       + (fspent ? `<div class="row2 stk"><b>Total paid${buyFilter ? " for " + esc(buyFilter) : ""}</b><b>Rs ${r2(fspent)}</b></div>` : "")
-      : `<div class="empty">🛒<br>No purchases recorded yet. Tap “＋ Add purchase”.</div>`}</div>`;
+      : `<div class="empty">🛒<br>${db.buys.length ? "No purchases match this filter." : "No purchases recorded yet. Tap “＋ Add purchase”."}</div>`}` : ""}</div>`;
   $("buyList").innerHTML = h;
 }
 $("buyList").addEventListener("click", e => {
   const b = e.target.closest("button[data-act]"); if (!b) return;
-  if (b.dataset.act === "buy") buyDialog(null, b.dataset.name); else if (b.dataset.act === "editbuy") buyDialog(b.dataset.id);
+  if (b.dataset.act === "tgl"){ toggleOpen(b.dataset.k, b.dataset.def === "1"); renderBuy(); }
+  else if (b.dataset.act === "buy") buyDialog(null, b.dataset.name); else if (b.dataset.act === "editbuy") buyDialog(b.dataset.id);
 });
-$("buyList").addEventListener("change", e => { if (e.target.id === "buyFlt"){ buyFilter = e.target.value; renderBuy(); } });
+$("buyList").addEventListener("change", e => { if (e.target.id === "buyFlt"){ buyFilter = e.target.value; renderBuy(); } else if (e.target.id === "buyDate"){ buyDate = e.target.value; renderBuy(); } });
 
 /* ============ family members ============ */
-function resetView(){ buyFilter = ""; medDoctor = ""; document.querySelector("main").scrollTop = 0; }
+function resetView(){ buyFilter = ""; buyDate = ""; medDoctor = ""; document.querySelector("main").scrollTop = 0; }
 function renderMember(){
   const m = member();
-  $("memberSel").innerHTML = root.members.map(x => `<option value="${esc(x.id)}"${x.id === root.current ? " selected" : ""}>${esc(x.name)}</option>`).join("");
-  $("whoAv").innerHTML = av(m.name);
+  $("memberSel").innerHTML = root.members.map(x => `<option value="${esc(x.id)}"${x.id === root.current ? " selected" : ""}>${esc(x.name)}</option>`).join("") + `<option value="__add">＋ Add family member…</option>`;
   $("printWho").textContent = "Record of: " + m.name;
 }
 function switchMember(id){
@@ -727,7 +786,7 @@ function memberDialog(id){
       switchMember(root.members[0].id);
     } : null, delLabel:"Delete member"});
 }
-$("memberSel").onchange = e => switchMember(e.target.value);
+$("memberSel").onchange = e => { if (e.target.value === "__add"){ e.target.value = root.current; memberDialog(); return; } switchMember(e.target.value); };
 $("addMember").onclick = () => memberDialog();
 $("editMember").onclick = () => memberDialog(root.current);
 
@@ -789,7 +848,6 @@ $("importFile").onchange = e => {
   r.readAsText(f);
 };
 
-if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {});
 function render(){ renderPeople(); renderMeds(); renderFollow(); renderBuy(); renderBadges(); }
 (function(){ try { localStorage.setItem("_t","1"); localStorage.removeItem("_t"); } catch(e){ $("nosave").hidden = false; } })();
 renderMember();
@@ -859,6 +917,8 @@ const NE = {
 "Smaller text":"सानो अक्षर","Bigger text":"ठूलो अक्षर","Print this page":"यो पेज प्रिन्ट गर्नुहोस्","Add new":"नयाँ थप्नुहोस्","Rename selected":"छानिएकोको नाम फेर्नुहोस्",
 "New names":"","Rename:":"नाम फेर्नुहोस्:","Enter a number":"संख्या लेख्नुहोस्","Number of days":"दिनको संख्या","Tablets each time (number, e.g. 2.5)":"एक पटकमा चक्की (संख्या, जस्तै २.५)",
 "Record of:":"अभिलेख:","🧪 Reports to collect":"🧪 लिनुपर्ने रिपोर्ट","Alarm reminder ":"अलार्म रिमाइन्डर",
+"All dates":"सबै मिति","This month":"यो महिना","Last month":"गएको महिना","Not collected yet":"अझै लिएको छैन","Mark collected":"लिइयो भनी चिन्ह लगाउनुहोस्","Mark this report as collected?":"यो रिपोर्ट लिइयो भनी चिन्ह लगाउने?","Collected":"लिइयो","Undo":"फर्काउनुहोस्","No purchases match this filter.":"यो छनोटसँग मिल्ने खरिद छैन।",
+"Settings":"सेटिङ","Family member":"परिवारको सदस्य","Text size":"अक्षरको आकार","✎ Edit name":"✎ नाम सम्पादन","＋ Add member":"＋ सदस्य थप्नुहोस्","＋ Add family member…":"＋ परिवारको सदस्य थप्नुहोस्…","Family member ":"","Print":"प्रिन्ट",
 "today":"आज","tomorrow":"भोलि","Doctor ?":"डाक्टर ?","bring reports":"रिपोर्ट ल्याउने","blood test":"रगत जाँच",
 };
 const ND = "०१२३४५६७८९";
@@ -889,7 +949,12 @@ const PAT = [
   [/^by (.+)$/, (m,n) => "डाक्टर: " + n],
   [/^＋ Medicine for (.+)$/, (m,n) => "＋ " + n + " को औषधि"],
   [/^Total paid for (.+)$/, (m,n) => n + " को जम्मा भुक्तानी"],
-  [/^Report: (.+?) · (.+)$/, (m,a,b) => "रिपोर्ट: " + a + " · " + trCore(b)],
+  [/^Report pending: (.+?) · (.+)$/, (m,a,b) => "रिपोर्ट बाँकी: " + a + " · " + trCore(b)],
+  [/^Not collected yet · (.+)$/, (m,a) => "अझै लिएको छैन · " + trCore(a)],
+  [/^Collected reports \((\d+)\)$/, (m,n) => "लिइसकेका रिपोर्ट (" + n + ")"],
+  [/^Collected (.+)$/, (m,a) => "लिइयो " + a],
+  [/^(\d+) short$/, (m,n) => n + " कम"],
+  [/^needed (.+)$/, (m,a) => "चाहिने " + a],
   [/^Report collected (.+)$/, (m,a) => "रिपोर्ट लिइयो " + a],
   [/^Alarm: (.+)$/, (m,a) => "अलार्म: " + a],
   [/^Alarm time passed: (.+)$/, (m,a) => "अलार्मको समय बित्यो: " + a],
@@ -949,6 +1014,18 @@ window.alert = m => _alert(trStr(String(m))); window.confirm = m => _confirm(trS
 $("langBtn").textContent = LANG === "ne" ? "English" : "नेपाली"; applyLang(); langObs.takeRecords();
 let startTab = "people"; try { startTab = localStorage.getItem(TABKEY) || "people"; } catch(e){}
 setTab(startTab);
+
+/* iPhone keyboard: keep the form inside the visible area and bring the screen back when the keyboard closes */
+(function(){
+  const v = window.visualViewport, m = document.getElementById("modal");
+  const back = () => { const a = document.activeElement; if (!a || !/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)){ window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } };
+  document.addEventListener("focusout", () => setTimeout(back, 150));
+  if (!v) return;
+  const fit = () => { if (m.hidden){ m.style.top = m.style.height = m.style.bottom = ""; return; } m.style.top = v.offsetTop + "px"; m.style.bottom = "auto"; m.style.height = v.height + "px"; };
+  v.addEventListener("resize", () => { fit(); if (Math.abs(v.height - innerHeight) < 2) back(); });
+  v.addEventListener("scroll", fit);
+  new MutationObserver(fit).observe(m, {attributes:true, attributeFilter:["hidden"]});
+})();
 </script>
 </body>
 </html>
